@@ -1,13 +1,12 @@
 import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Table2, 
-  CheckSquare, 
-  CalendarDays, 
-  BarChart3, 
-  Settings, 
-  Sparkles,
+import {
+  LayoutDashboard,
+  Table2,
+  CheckSquare,
+  CalendarDays,
+  BarChart3,
+  Settings,
   LogOut,
   X,
   ChevronLeft,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { UserAvatar } from '../common/UserAvatar';
+import { HabitFlowIcon } from '../common/HabitFlowIcon';
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -90,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="sidebar-brand">
           <div className="brand-content">
             <div className="brand-icon-wrapper" title="HabitFlow">
-              <Sparkles size={20} />
+              <HabitFlowIcon size={20} />
             </div>
             {!isCollapsed && (
               <div className="brand-text-wrap">

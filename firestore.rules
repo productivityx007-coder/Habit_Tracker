@@ -47,24 +47,67 @@ service cloud.firestore {
 
     // Friend Requests: Only sender and recipient have access
     match /friend_requests/{requestId} {
+      function isValidFriendRequestCreate() {
+        let data = request.resource.data;
+        let targetProfilePath = /databases/$(database)/documents/public_profiles/$(data.toUserId);
+        let sortedFriendshipPath = data.fromUserId < data.toUserId
+          ? /databases/$(database)/documents/friendships/$(data.fromUserId + '_' + data.toUserId)
+          : /databases/$(database)/documents/friendships/$(data.toUserId + '_' + data.fromUserId);
+
+        return isAuthenticated() &&
+          data.keys().hasOnly([
+            'id',
+            'fromUserId',
+            'fromDisplayName',
+            'fromPhotoURL',
+            'toUserId',
+            'toDisplayName',
+            'toPhotoURL',
+            'status',
+            'createdAt',
+            'updatedAt'
+          ]) &&
+          data.fromUserId is string &&
+          data.toUserId is string &&
+          data.fromDisplayName is string &&
+          data.toDisplayName is string &&
+          (data.fromPhotoURL == null || data.fromPhotoURL is string) &&
+          (data.toPhotoURL == null || data.toPhotoURL is string) &&
+          data.createdAt is string &&
+          data.updatedAt is string &&
+          data.fromUserId == request.auth.uid &&
+          data.toUserId != request.auth.uid &&
+          requestId == data.fromUserId + '_' + data.toUserId &&
+          (!('id' in data) || data.id == requestId) &&
+          data.status == 'pending' &&
+          exists(targetProfilePath) &&
+          get(targetProfilePath).data.profileVisibility in ['friends', 'public'] &&
+          get(targetProfilePath).data.allowFriendRequests == true &&
+          !exists(sortedFriendshipPath);
+      }
+
+      function isValidFriendRequestResponse() {
+        let next = request.resource.data;
+        return isAuthenticated() &&
+          resource.data.toUserId == request.auth.uid &&
+          resource.data.status == 'pending' &&
+          next.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          next.status in ['accepted', 'declined'] &&
+          next.updatedAt is string;
+      }
+
       allow read: if isAuthenticated() && (
         resource.data.fromUserId == request.auth.uid ||
         resource.data.toUserId == request.auth.uid
       );
 
-      // Create: Authenticated sender, not self-request, status pending
-      allow create: if isAuthenticated() &&
-        request.resource.data.fromUserId == request.auth.uid &&
-        request.resource.data.toUserId != request.auth.uid &&
-        request.resource.data.status == 'pending';
+      // Create: Authenticated sender, valid requestId/schema, recipient accepts requests, not already friends
+      allow create: if isValidFriendRequestCreate();
 
-      // Update: Recipient accepting/declining or sender modifying
-      allow update: if isAuthenticated() && (
-        resource.data.toUserId == request.auth.uid ||
-        resource.data.fromUserId == request.auth.uid
-      );
+      // Update: Only recipient can transition a pending request to accepted/declined without altering identities
+      allow update: if isValidFriendRequestResponse();
 
-      // Delete/Cancel: Either sender or recipient can cancel/delete request
+      // Delete/Cancel: Either sender (cancel) or recipient (accept/decline cleanup)
       allow delete: if isAuthenticated() && (
         resource.data.fromUserId == request.auth.uid ||
         resource.data.toUserId == request.auth.uid
@@ -73,20 +116,58 @@ service cloud.firestore {
 
     // Friendships: Active friendships accessible only to the 2 friends
     match /friendships/{friendshipId} {
+      function isValidFriendshipCreate() {
+        let data = request.resource.data;
+        let u1 = data.user1Id;
+        let u2 = data.user2Id;
+        let otherUid = u1 == request.auth.uid ? u2 : u1;
+        let reqPath = /databases/$(database)/documents/friend_requests/$(otherUid + '_' + request.auth.uid);
+
+        return isAuthenticated() &&
+          data.keys().hasOnly([
+            'id',
+            'user1Id',
+            'user2Id',
+            'user1DisplayName',
+            'user1PhotoURL',
+            'user2DisplayName',
+            'user2PhotoURL',
+            'createdAt'
+          ]) &&
+          u1 is string &&
+          u2 is string &&
+          u1 != u2 &&
+          data.user1DisplayName is string &&
+          data.user2DisplayName is string &&
+          (data.user1PhotoURL == null || data.user1PhotoURL is string) &&
+          (data.user2PhotoURL == null || data.user2PhotoURL is string) &&
+          data.createdAt is string &&
+          (u1 == request.auth.uid || u2 == request.auth.uid) &&
+          (
+            (u1 < u2 && friendshipId == u1 + '_' + u2) ||
+            (u2 < u1 && friendshipId == u2 + '_' + u1)
+          ) &&
+          (!('id' in data) || data.id == friendshipId) &&
+          exists(reqPath) &&
+          get(reqPath).data.fromUserId == otherUid &&
+          get(reqPath).data.toUserId == request.auth.uid &&
+          get(reqPath).data.status == 'pending';
+      }
+
       allow read, delete: if isAuthenticated() && (
         resource.data.user1Id == request.auth.uid ||
         resource.data.user2Id == request.auth.uid
       );
 
-      allow create: if isAuthenticated() && (
-        request.resource.data.user1Id == request.auth.uid ||
-        request.resource.data.user2Id == request.auth.uid
-      );
+      // Create: Only allowed when accepting an existing pending friend_request addressed to request.auth.uid
+      allow create: if isValidFriendshipCreate();
+
+      allow update: if false;
     }
 
     // Fallback rule: deny all other access
     match /{document=**} {
-      allow read, write: false;
+      allow read, write: if false;
     }
   }
 }

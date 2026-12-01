@@ -9,7 +9,8 @@ import {
   isHabitScheduledOnDate,
   calculateHabitStreaks,
   calculateMonthOverview,
-  calculateTodayStats
+  calculateTodayStats,
+  deduplicateHabits
 } from './analyticsUtils';
 import { generateSeedData, generateCleanSeedHabits } from './seedData';
 import type { Habit } from '../types/habit';
@@ -130,5 +131,71 @@ describe('HabitFlow Analytics & Calculation Engine', () => {
     const todayDay = grouped.allDays.find((d) => d.date === localToday);
     expect(todayDay).toBeDefined();
     expect(todayDay?.isToday).toBe(true);
+  });
+
+  it('deduplicates habits with identical IDs and identical names', () => {
+    const legacySeed: Habit = {
+      id: 'seed-habit-1',
+      userId: 'u1',
+      name: 'Wake up at 6AM',
+      icon: '⏰',
+      color: '#3b82f6',
+      frequency: 'daily',
+      goal: 30,
+      targetType: 'boolean',
+      category: 'productivity',
+      priority: 'high',
+      startDate: '2026-09-01',
+      archived: false,
+      createdAt: '2026-09-01T00:00:00.000Z',
+      updatedAt: '2026-09-01T00:00:00.000Z',
+    };
+
+    const userHabit: Habit = {
+      ...legacySeed,
+      id: 'habit_1_active',
+      createdAt: '2026-09-02T00:00:00.000Z',
+      updatedAt: '2026-09-02T00:00:00.000Z',
+    };
+
+    const duplicateHabits = [legacySeed, userHabit];
+    // Both share the same name 'Wake up at 6AM', one is seed, one is user
+    const deduplicated = deduplicateHabits(duplicateHabits, []);
+    expect(deduplicated.length).toBe(1);
+    expect(deduplicated[0].id).toBe('habit_1_active'); // Prefers user habit over seed
+  });
+
+  it('prefers habit with existing completions when deduplicating', () => {
+    const habitA: Habit = {
+      id: 'h_a',
+      userId: 'u1',
+      name: 'Workout',
+      icon: '🏋️‍♂️',
+      color: '#8b5cf6',
+      frequency: 'daily',
+      goal: 30,
+      targetType: 'boolean',
+      category: 'fitness',
+      priority: 'high',
+      startDate: '2026-09-01',
+      archived: false,
+      createdAt: '2026-09-01T00:00:00.000Z',
+      updatedAt: '2026-09-01T00:00:00.000Z',
+    };
+
+    const habitB: Habit = {
+      ...habitA,
+      id: 'h_b',
+      createdAt: '2026-09-02T00:00:00.000Z',
+      updatedAt: '2026-09-02T00:00:00.000Z',
+    };
+
+    const completions = [
+      { id: 'c1', habitId: 'h_a', date: '2026-09-01', completed: true, value: 1, updatedAt: '' },
+    ];
+
+    const deduplicated = deduplicateHabits([habitB, habitA], completions);
+    expect(deduplicated.length).toBe(1);
+    expect(deduplicated[0].id).toBe('h_a'); // Prefers h_a because it has completions
   });
 });

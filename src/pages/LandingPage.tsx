@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Sparkles, 
-  ShieldCheck, 
+import {
+  Sparkles,
+  ShieldCheck,
   ArrowRight,
   Check
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/common/Toast';
+import { HabitFlowIcon } from '../components/common/HabitFlowIcon';
 
 export const LandingPage: React.FC = () => {
   const { loginWithGoogle, loginAsGuest, user } = useAuth();
@@ -49,7 +50,7 @@ export const LandingPage: React.FC = () => {
           {/* Logo & Brand Header */}
           <div className="mobile-login-header">
             <div className="mobile-brand-icon-wrap">
-              <Sparkles size={28} />
+              <HabitFlowIcon size={28} />
             </div>
             <h1 className="mobile-brand-title">HabitFlow</h1>
             <span className="mobile-brand-badge">PRECISION TRACKER</span>
@@ -114,7 +115,7 @@ export const LandingPage: React.FC = () => {
         <header className="desktop-login-header">
           <div className="desktop-brand-group">
             <div className="brand-icon-wrapper">
-              <Sparkles size={20} />
+              <HabitFlowIcon size={20} />
             </div>
             <div>
               <span className="brand-title">HabitFlow</span>
@@ -204,7 +205,7 @@ export const LandingPage: React.FC = () => {
             <div className="desktop-auth-card">
               <div className="auth-card-header">
                 <div className="brand-icon-wrapper" style={{ margin: '0 auto 16px', width: '48px', height: '48px' }}>
-                  <Sparkles size={24} />
+                  <HabitFlowIcon size={24} />
                 </div>
                 <h2 className="auth-card-title">Sign in to HabitFlow</h2>
                 <p className="auth-card-subtitle">

@@ -3,7 +3,7 @@ import confetti from 'canvas-confetti';
 import type { Habit, HabitCompletion, MonthOverview } from '../types/habit';
 import { useAuth } from './AuthContext';
 import { habitService } from '../services/habitService';
-import { calculateMonthOverview, calculateTodayStats } from '../utils/analyticsUtils';
+import { calculateMonthOverview, calculateTodayStats, deduplicateHabits } from '../utils/analyticsUtils';
 import { getTodayString } from '../utils/dateUtils';
 import { generateSeedData, generateCleanSeedHabits } from '../utils/seedData';
 import { useToast } from '../components/common/Toast';
@@ -126,19 +126,14 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ]);
             }
           } else {
-            setHabits(loadedHabits);
-            if (user.isGuest) {
-              setCompletions(loadedCompletions);
-            } else {
-              // For authenticated users, filter out any demo seed-habit completions
-              // ensuring only real completion records are present
-              const cleanCompletions = loadedCompletions.filter(
-                (c) => !c.habitId.startsWith('seed-habit-')
-              );
-              setCompletions(cleanCompletions);
-              if (cleanCompletions.length !== loadedCompletions.length) {
-                await habitService.saveCompletions(user.uid, cleanCompletions, false);
-              }
+            const relevantCompletions = user.isGuest
+              ? loadedCompletions
+              : loadedCompletions.filter((c) => !c.habitId.startsWith('seed-habit-'));
+            const uniqueHabits = deduplicateHabits(loadedHabits, relevantCompletions);
+            setHabits(uniqueHabits);
+            setCompletions(relevantCompletions);
+            if (!user.isGuest && relevantCompletions.length !== loadedCompletions.length) {
+              await habitService.saveCompletions(user.uid, relevantCompletions, false);
             }
           }
         }
@@ -208,7 +203,7 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       updatedAt: nowIso,
     };
 
-    const newHabits = [...habits, newHabit];
+    const newHabits = deduplicateHabits([...habits, newHabit], completions);
     setHabits(newHabits);
     await habitService.addHabit(user.uid, newHabit, Boolean(user.isGuest));
     await habitService.saveHabits(user.uid, newHabits, Boolean(user.isGuest));

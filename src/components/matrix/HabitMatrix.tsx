@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Check, Calendar } from 'lucide-react';
 import { useHabits } from '../../context/HabitContext';
 import { MONTH_NAMES } from '../../utils/dateUtils';
-import { isHabitScheduledOnDate } from '../../utils/analyticsUtils';
+import { isHabitScheduledOnDate, deduplicateHabits } from '../../utils/analyticsUtils';
 
 export const HabitMatrix: React.FC = () => {
   const {
@@ -31,7 +31,10 @@ export const HabitMatrix: React.FC = () => {
     }
   }, [selectedYear, selectedMonth]);
 
-  const activeHabits = habits.filter((h) => !h.archived);
+  const activeHabits = useMemo(() => {
+    const active = habits.filter((h) => !h.archived);
+    return deduplicateHabits(active, completions);
+  }, [habits, completions]);
 
   // Fast lookup for completion
   const completionMap = new Map<string, { completed: boolean; value: number }>();

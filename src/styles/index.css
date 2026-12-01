@@ -1581,3 +1581,66 @@ input, select, textarea {
     height: 48px;
   }
 }
+
+/* ==================================================
+   HABIT MATRIX – MOBILE LANDSCAPE LAYOUT
+   Applies ONLY on mobile (< 768px) and ONLY to the
+   Matrix page. Every other page is untouched.
+   ================================================== */
+@media (max-width: 767px) {
+  /*
+   * Pull the matrix-page-root to the full viewport width
+   * by cancelling the page-container's 16px side paddings.
+   * This gives the horizontal scrolling matrix the maximum
+   * possible horizontal room without touching any other page.
+   */
+  .matrix-page-root {
+    margin-left: -16px;
+    margin-right: -16px;
+    width: calc(100% + 32px);
+  }
+
+  /* Re-add 16px horizontal padding only to the heading/description
+   * block so text still sits comfortably inside the screen edges. */
+  .matrix-page-root > div:first-child {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* Let the calendar-bar and matrix-container bleed full width */
+  .matrix-page-root .matrix-wrapper {
+    padding: 0;
+  }
+
+  /* Calendar bar: restore side padding so controls aren't clipped */
+  .matrix-page-root .calendar-bar {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-bottom: 0;
+  }
+
+  /* Matrix container: stretch edge-to-edge, remove rounded corners
+   * on the sides so it feels intentional, not broken */
+  .matrix-page-root .matrix-container {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+
+  /* Tighten the habit name column a bit on small screens
+   * so more date columns are visible before scrolling */
+  .matrix-page-root .matrix-habit-col {
+    min-width: 140px;
+    max-width: 160px;
+    font-size: 0.8rem;
+  }
+
+  /* Slightly smaller check buttons to pack more columns in */
+  .matrix-page-root .matrix-check-btn {
+    width: 24px;
+    height: 24px;
+  }
+}

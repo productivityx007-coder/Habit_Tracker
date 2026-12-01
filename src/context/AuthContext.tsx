@@ -7,7 +7,9 @@ import {
 import type { User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, googleProvider, db, isFirebaseConfigured } from '../config/firebase';
-import type { UserProfile } from '../types/habit';
+import type { UserProfile, UserPrivacySettings } from '../types/habit';
+import { DEFAULT_PRIVACY_SETTINGS } from '../types/habit';
+import { friendsService } from '../services/friendsService';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -37,14 +39,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const userRef = doc(db!, 'users', firebaseUser.uid);
             const userSnap = await getDoc(userRef);
 
+            const googlePhotoURL = firebaseUser.photoURL || firebaseUser.providerData?.[0]?.photoURL || null;
+            const googleDisplayName = firebaseUser.displayName || firebaseUser.providerData?.[0]?.displayName || 'Habit Explorer';
+            const googleEmail = firebaseUser.email || firebaseUser.providerData?.[0]?.email || null;
+
             if (userSnap.exists()) {
-              setUser(userSnap.data() as UserProfile);
+              const existingData = userSnap.data() as UserProfile;
+              // Preserve user-edited displayName, only fallback to Google displayName
+              const resolvedDisplayName = existingData.displayName || googleDisplayName;
+              // Custom photo takes precedence; fallback to Google photo or existing photo
+              const customPhotoURL = existingData.customPhotoURL || null;
+              const resolvedPhotoURL = customPhotoURL || googlePhotoURL || existingData.photoURL || null;
+
+              // Ensure private defaults for any missing privacy fields
+              const privacy: UserPrivacySettings = {
+                ...DEFAULT_PRIVACY_SETTINGS,
+                ...(existingData.privacy || {}),
+              };
+
+              const updatedProfile: UserProfile = {
+                ...existingData,
+                displayName: resolvedDisplayName,
+                photoURL: resolvedPhotoURL,
+                customPhotoURL: customPhotoURL,
+                googlePhotoURL: googlePhotoURL || existingData.googlePhotoURL || null,
+                email: googleEmail || existingData.email,
+                privacy,
+              };
+
+              // Sync Google profile updates without overwriting custom user fields
+              const updatesToSync: Partial<UserProfile> = {};
+              if (googlePhotoURL && existingData.googlePhotoURL !== googlePhotoURL) {
+                updatesToSync.googlePhotoURL = googlePhotoURL;
+                if (!customPhotoURL) {
+                  updatesToSync.photoURL = googlePhotoURL;
+                }
+              }
+              if (!existingData.privacy) {
+                updatesToSync.privacy = DEFAULT_PRIVACY_SETTINGS;
+              }
+              if (Object.keys(updatesToSync).length > 0) {
+                setDoc(userRef, updatesToSync, { merge: true }).catch(console.error);
+              }
+
+              setUser(updatedProfile);
             } else {
+              // New User: Defaults strictly PRIVATE
               const newProfile: UserProfile = {
                 uid: firebaseUser.uid,
-                email: firebaseUser.email,
-                displayName: firebaseUser.displayName || 'Habit Explorer',
-                photoURL: firebaseUser.photoURL,
+                email: googleEmail,
+                displayName: googleDisplayName,
+                photoURL: googlePhotoURL,
+                customPhotoURL: null,
+                googlePhotoURL: googlePhotoURL,
+                privacy: { ...DEFAULT_PRIVACY_SETTINGS },
                 themePreference: 'system',
                 weekStartsOn: 1, // Monday default
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -56,11 +104,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           } catch (err) {
             console.error('Error fetching Firestore user profile:', err);
+            const fallbackPhoto = firebaseUser.photoURL || firebaseUser.providerData?.[0]?.photoURL || null;
+            const fallbackName = firebaseUser.displayName || firebaseUser.providerData?.[0]?.displayName || 'Habit Explorer';
+            const fallbackEmail = firebaseUser.email || firebaseUser.providerData?.[0]?.email || null;
             setUser({
               uid: firebaseUser.uid,
-              email: firebaseUser.email,
-              displayName: firebaseUser.displayName || 'Habit Explorer',
-              photoURL: firebaseUser.photoURL,
+              email: fallbackEmail,
+              displayName: fallbackName,
+              photoURL: fallbackPhoto,
+              customPhotoURL: null,
+              googlePhotoURL: fallbackPhoto,
+              privacy: { ...DEFAULT_PRIVACY_SETTINGS },
               themePreference: 'system',
               weekStartsOn: 1,
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -72,7 +126,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const savedGuest = localStorage.getItem(GUEST_STORAGE_KEY);
           if (savedGuest) {
             try {
-              setUser(JSON.parse(savedGuest));
+              const parsed = JSON.parse(savedGuest);
+              // Ensure privacy defaults on guest load
+              parsed.privacy = { ...DEFAULT_PRIVACY_SETTINGS, ...(parsed.privacy || {}) };
+              setUser(parsed);
             } catch {
               setUser(null);
             }
@@ -88,7 +145,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedGuest = localStorage.getItem(GUEST_STORAGE_KEY);
       if (savedGuest) {
         try {
-          setUser(JSON.parse(savedGuest));
+          const parsed = JSON.parse(savedGuest);
+          parsed.privacy = { ...DEFAULT_PRIVACY_SETTINGS, ...(parsed.privacy || {}) };
+          setUser(parsed);
         } catch {
           setUser(null);
         }
@@ -120,6 +179,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       email: 'demo@habitflow.app',
       displayName: 'Alex Morgan',
       photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
+      customPhotoURL: null,
+      googlePhotoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
+      privacy: { ...DEFAULT_PRIVACY_SETTINGS },
       themePreference: 'system',
       weekStartsOn: 1,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
@@ -140,19 +202,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateUserProfile = async (updates: Partial<UserProfile>) => {
     if (!user) return;
-    const updated = { ...user, ...updates };
+
+    // Properly merge nested privacy object if provided
+    const mergedPrivacy = updates.privacy
+      ? { ...(user.privacy || DEFAULT_PRIVACY_SETTINGS), ...updates.privacy }
+      : user.privacy;
+
+    // Recompute effective photoURL if customPhotoURL is explicitly modified
+    let effectivePhotoURL = user.photoURL;
+    if ('customPhotoURL' in updates) {
+      effectivePhotoURL = updates.customPhotoURL || user.googlePhotoURL || null;
+    }
+
+    const finalUpdates: Partial<UserProfile> = {
+      ...updates,
+      ...(updates.privacy ? { privacy: mergedPrivacy } : {}),
+      ...('customPhotoURL' in updates ? { photoURL: effectivePhotoURL } : {}),
+    };
+
+    const updated: UserProfile = {
+      ...user,
+      ...finalUpdates,
+    };
     setUser(updated);
 
     if (isFirebaseConfigured && db && !user.isGuest) {
       try {
         const userRef = doc(db, 'users', user.uid);
-        await setDoc(userRef, updates, { merge: true });
+        await setDoc(userRef, finalUpdates, { merge: true });
       } catch (err) {
         console.error('Failed to update Firestore profile:', err);
+        throw err;
       }
     } else {
       localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(updated));
     }
+
+    // Sync public profile directory for social discovery
+    friendsService.syncPublicProfile(updated).catch((err) => {
+      console.warn('Failed to sync public profile:', err);
+    });
   };
 
   const deleteAccount = async () => {

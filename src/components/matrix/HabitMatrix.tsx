@@ -1,5 +1,5 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight, Check, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { ChevronLeft, ChevronRight, Check, Calendar } from 'lucide-react';
 import { useHabits } from '../../context/HabitContext';
 import { MONTH_NAMES } from '../../utils/dateUtils';
 import { isHabitScheduledOnDate } from '../../utils/analyticsUtils';
@@ -13,11 +13,23 @@ export const HabitMatrix: React.FC = () => {
     setSelectedMonth,
     nextMonth,
     prevMonth,
+    jumpToToday,
     monthOverview,
     toggleHabitCompletion,
     updateHabitNumericValue,
-    loadSampleData,
   } = useHabits();
+
+  const matrixContainerRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll today's column into view if viewing current month
+  useEffect(() => {
+    if (matrixContainerRef.current) {
+      const todayEl = matrixContainerRef.current.querySelector('.matrix-header-day.is-today');
+      if (todayEl) {
+        todayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+  }, [selectedYear, selectedMonth]);
 
   const activeHabits = habits.filter((h) => !h.archived);
 
@@ -83,19 +95,19 @@ export const HabitMatrix: React.FC = () => {
           </div>
 
           <button
-            onClick={loadSampleData}
+            onClick={jumpToToday}
             className="btn btn-secondary"
-            style={{ fontSize: '0.8rem', padding: '6px 12px' }}
-            title="Load Reference Data (September 2026)"
+            style={{ fontSize: '0.8rem', padding: '6px 12px', gap: '6px' }}
+            title="Jump to today's date"
           >
-            <Sparkles size={14} color="var(--primary)" />
-            <span>Load Reference Data</span>
+            <Calendar size={14} color="var(--primary)" />
+            <span>Today</span>
           </button>
         </div>
       </div>
 
       {/* Main Habit Matrix Table (Modernized Reference 2) */}
-      <div className="matrix-container">
+      <div className="matrix-container" ref={matrixContainerRef}>
         <table className="matrix-table">
           <thead>
             {/* Row 1: Week group labels */}
@@ -146,7 +158,7 @@ export const HabitMatrix: React.FC = () => {
             {activeHabits.length === 0 ? (
               <tr>
                 <td colSpan={monthOverview.allDays.length + 6} style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No active habits found. Click "Load Reference Data" or "New Habit" to get started!
+                  No active habits found. Click "New Habit" to get started!
                 </td>
               </tr>
             ) : (
@@ -180,7 +192,14 @@ export const HabitMatrix: React.FC = () => {
                       const isScheduled = isHabitScheduledOnDate(habit, day.date);
 
                       return (
-                        <td key={day.date} style={{ padding: '4px 2px' }}>
+                        <td 
+                          key={day.date} 
+                          className={day.isToday ? 'matrix-cell-today' : ''}
+                          style={{ 
+                            padding: '4px 2px',
+                            backgroundColor: day.isToday ? 'rgba(99, 102, 241, 0.08)' : undefined,
+                          }}
+                        >
                           {habit.targetType === 'numeric' ? (
                             <button
                               type="button"
@@ -197,7 +216,14 @@ export const HabitMatrix: React.FC = () => {
                                 fontSize: '0.7rem',
                                 fontWeight: 700,
                                 backgroundColor: isCompleted ? habit.color : undefined,
-                                borderColor: isCompleted ? habit.color : undefined,
+                                borderColor: isCompleted
+                                  ? habit.color
+                                  : day.isToday
+                                  ? 'var(--primary)'
+                                  : undefined,
+                                boxShadow: (day.isToday && !isCompleted)
+                                  ? '0 0 0 1.5px var(--primary)'
+                                  : undefined,
                               }}
                               title={`${habit.name} on ${day.date}: ${record?.value || 0}/${habit.targetCount || 1} ${habit.unit || ''}`}
                             >
@@ -210,7 +236,14 @@ export const HabitMatrix: React.FC = () => {
                               className={`matrix-check-btn ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''}`}
                               style={{
                                 backgroundColor: isCompleted ? habit.color : undefined,
-                                borderColor: isCompleted ? habit.color : undefined,
+                                borderColor: isCompleted
+                                  ? habit.color
+                                  : day.isToday
+                                  ? 'var(--primary)'
+                                  : undefined,
+                                boxShadow: (day.isToday && !isCompleted)
+                                  ? '0 0 0 1.5px var(--primary)'
+                                  : undefined,
                               }}
                               aria-label={`Toggle ${habit.name} on ${day.date}`}
                             >

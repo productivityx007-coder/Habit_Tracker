@@ -34,7 +34,7 @@ import { DEFAULT_PRIVACY_SETTINGS } from '../types/habit';
 
 export const SettingsPage: React.FC = () => {
   const { user, isFirebaseMode, logout, deleteAccount, updateUserProfile } = useAuth();
-  const { habits, completions, loadSampleData, clearAllData } = useHabits();
+  const { habits, completions, clearAllData } = useHabits();
   const toast = useToast();
 
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => {
@@ -1019,25 +1019,6 @@ export const SettingsPage: React.FC = () => {
             <button onClick={handleExportJSON} className="btn btn-secondary">
               <Download size={16} />
               <span>Export JSON (Raw Data)</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Development & Reference Data Card */}
-      <div className="card">
-        <div className="card-header">
-          <h2 className="card-title">Demo & Reference Data</h2>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Reset or Reload</span>
-        </div>
-        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Quickly reload the exact 9 habits and completion records from the reference spreadsheet screenshots (September 2026).
-          </p>
-          <div>
-            <button onClick={loadSampleData} className="btn btn-primary" style={{ fontSize: '0.875rem' }}>
-              <Sparkles size={16} />
-              <span>Load Reference Data (Sep 2026)</span>
             </button>
           </div>
         </div>

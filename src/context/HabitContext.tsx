@@ -5,7 +5,7 @@ import { useAuth } from './AuthContext';
 import { habitService } from '../services/habitService';
 import { calculateMonthOverview, calculateTodayStats } from '../utils/analyticsUtils';
 import { getTodayString } from '../utils/dateUtils';
-import { generateSeedData } from '../utils/seedData';
+import { generateSeedData, generateCleanSeedHabits } from '../utils/seedData';
 import { useToast } from '../components/common/Toast';
 
 interface HabitContextType {
@@ -14,6 +14,7 @@ interface HabitContextType {
   loading: boolean;
   selectedYear: number;
   selectedMonth: number;
+  todayStr: string;
   monthOverview: MonthOverview;
   todayStats: {
     totalScheduled: number;
@@ -24,6 +25,7 @@ interface HabitContextType {
   setSelectedMonth: (month: number, year?: number) => void;
   nextMonth: () => void;
   prevMonth: () => void;
+  jumpToToday: () => void;
   addHabit: (habitData: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => Promise<Habit>;
   updateHabit: (id: string, updates: Partial<Habit>) => Promise<void>;
   deleteHabit: (id: string) => Promise<void>;
@@ -45,10 +47,42 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [completions, setCompletions] = useState<HabitCompletion[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Default to September 2026 as seen in the reference screenshot, or current date
+  // Initialize dynamically to user's current local device/browser date
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth());
+  const [todayDateStr, setTodayDateStr] = useState<string>(getTodayString());
+
+  // Listen for dynamic local date changes (e.g. crossing midnight, returning to tab the next day)
+  useEffect(() => {
+    const handleDateRoll = () => {
+      const currentToday = getTodayString();
+      if (currentToday !== todayDateStr) {
+        setTodayDateStr(currentToday);
+        const d = new Date();
+        setSelectedYear(d.getFullYear());
+        setSelectedMonth(d.getMonth());
+      }
+    };
+
+    // Check on tab focus and visibility change
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        handleDateRoll();
+      }
+    };
+
+    // Periodic check every 30 seconds
+    const interval = setInterval(handleDateRoll, 30000);
+    window.addEventListener('focus', handleDateRoll);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleDateRoll);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [todayDateStr]);
 
   // Load user data on auth change
   useEffect(() => {
@@ -70,17 +104,42 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
         if (isMounted) {
           if (loadedHabits.length === 0) {
-            // First time user: initialize with sample habits so they immediately have a working app!
-            const seed = generateSeedData(user.uid, selectedYear, selectedMonth);
-            setHabits(seed.habits);
-            setCompletions(seed.completions);
-            await Promise.all([
-              habitService.saveHabits(user.uid, seed.habits, Boolean(user.isGuest)),
-              habitService.saveCompletions(user.uid, seed.completions, Boolean(user.isGuest)),
-            ]);
+            if (user.isGuest) {
+              // Guest demo user: initialize sample habits with demo completions for testing
+              const seed = generateSeedData(user.uid, selectedYear, selectedMonth);
+              setHabits(seed.habits);
+              setCompletions(seed.completions);
+              await Promise.all([
+                habitService.saveHabits(user.uid, seed.habits, true),
+                habitService.saveCompletions(user.uid, seed.completions, true),
+              ]);
+            } else {
+              // NEW authenticated Firebase user:
+              // Start with default habits present, but with ZERO completion records!
+              // All checkboxes start completely empty.
+              const initialHabits = generateCleanSeedHabits(user.uid, selectedYear, selectedMonth);
+              setHabits(initialHabits);
+              setCompletions([]);
+              await Promise.all([
+                habitService.saveHabits(user.uid, initialHabits, false),
+                habitService.saveCompletions(user.uid, [], false),
+              ]);
+            }
           } else {
             setHabits(loadedHabits);
-            setCompletions(loadedCompletions);
+            if (user.isGuest) {
+              setCompletions(loadedCompletions);
+            } else {
+              // For authenticated users, filter out any demo seed-habit completions
+              // ensuring only real completion records are present
+              const cleanCompletions = loadedCompletions.filter(
+                (c) => !c.habitId.startsWith('seed-habit-')
+              );
+              setCompletions(cleanCompletions);
+              if (cleanCompletions.length !== loadedCompletions.length) {
+                await habitService.saveCompletions(user.uid, cleanCompletions, false);
+              }
+            }
           }
         }
       } catch (err) {
@@ -102,10 +161,17 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return calculateMonthOverview(habits, completions, selectedYear, selectedMonth);
   }, [habits, completions, selectedYear, selectedMonth]);
 
-  // Derived Today's Stats
+  // Derived Today's Stats — strictly dynamically bound to todayDateStr
   const todayStats = useMemo(() => {
-    return calculateTodayStats(habits, completions, getTodayString());
-  }, [habits, completions]);
+    return calculateTodayStats(habits, completions, todayDateStr);
+  }, [habits, completions, todayDateStr]);
+
+  const jumpToToday = () => {
+    const d = new Date();
+    setSelectedYear(d.getFullYear());
+    setSelectedMonth(d.getMonth());
+    setTodayDateStr(getTodayString());
+  };
 
   const handleSetSelectedMonth = (month: number, year?: number) => {
     setSelectedMonth(month);
@@ -338,6 +404,8 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         selectedMonth,
         monthOverview,
         todayStats,
+        todayStr: todayDateStr,
+        jumpToToday,
         setSelectedMonth: handleSetSelectedMonth,
         nextMonth,
         prevMonth,

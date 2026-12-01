@@ -18,7 +18,11 @@ export const habitService = {
       try {
         const habitsCol = collection(db, 'users', userId, 'habits');
         const snapshot = await getDocs(habitsCol);
-        return snapshot.docs.map((docSnap) => docSnap.data() as Habit);
+        if (snapshot.docs.length > 0) {
+          return snapshot.docs.map((docSnap) => docSnap.data() as Habit);
+        }
+        // Firestore is active but has zero habits: return empty array so clean initialization triggers
+        return [];
       } catch (err) {
         console.warn('Failed to load from Firestore, checking localStorage:', err);
       }
@@ -27,8 +31,20 @@ export const habitService = {
     return local ? JSON.parse(local) : [];
   },
 
-  async saveHabits(userId: string, habits: Habit[], _isGuest: boolean): Promise<void> {
+  async saveHabits(userId: string, habits: Habit[], isGuest: boolean): Promise<void> {
     localStorage.setItem(getHabitsStorageKey(userId), JSON.stringify(habits));
+    if (isFirebaseConfigured && db && !isGuest) {
+      try {
+        await Promise.all(
+          habits.map((habit) => {
+            const docRef = doc(db!, 'users', userId, 'habits', habit.id);
+            return setDoc(docRef, habit, { merge: true });
+          })
+        );
+      } catch (err) {
+        console.error('Firestore saveHabits error:', err);
+      }
+    }
   },
 
   async addHabit(userId: string, habit: Habit, isGuest: boolean): Promise<void> {

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   formatLocalDate,
   getDaysInMonth,
-  getMonthDaysGrouped
+  getMonthDaysGrouped,
+  getTodayString
 } from './dateUtils';
 import {
   isHabitScheduledOnDate,
@@ -10,7 +11,7 @@ import {
   calculateMonthOverview,
   calculateTodayStats
 } from './analyticsUtils';
-import { generateSeedData } from './seedData';
+import { generateSeedData, generateCleanSeedHabits } from './seedData';
 import type { Habit } from '../types/habit';
 
 describe('HabitFlow Analytics & Calculation Engine', () => {
@@ -102,5 +103,32 @@ describe('HabitFlow Analytics & Calculation Engine', () => {
     expect(todayStats.totalScheduled).toBe(0);
     expect(todayStats.percentage).toBe(0);
     expect(todayStats.remaining).toBe(0);
+  });
+
+  it('generates clean initial habits for a new user with zero completions', () => {
+    const cleanHabits = generateCleanSeedHabits('new_firebase_user', 2026, 8);
+    expect(cleanHabits.length).toBe(9);
+    expect(cleanHabits.every((h) => h.userId === 'new_firebase_user')).toBe(true);
+    // Habit start date is dynamic first day of current month
+    expect(cleanHabits.every((h) => h.startDate === '2026-09-01')).toBe(true);
+    // When completions array is empty, all habits have 0 completions
+    const overview = calculateMonthOverview(cleanHabits, [], 2026, 8);
+    expect(overview.totalCompleted).toBe(0);
+    expect(overview.monthlyPercentage).toBe(0);
+    Object.values(overview.habitStats).forEach((stats) => {
+      expect(stats.completedCount).toBe(0);
+      expect(stats.percentage).toBe(0);
+    });
+  });
+
+  it('resolves dynamic local device date and highlights today correctly', () => {
+    const localToday = getTodayString();
+    expect(localToday).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const now = new Date();
+    const grouped = getMonthDaysGrouped(now.getFullYear(), now.getMonth());
+    const todayDay = grouped.allDays.find((d) => d.date === localToday);
+    expect(todayDay).toBeDefined();
+    expect(todayDay?.isToday).toBe(true);
   });
 });

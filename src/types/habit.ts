@@ -44,11 +44,30 @@ export interface HabitCompletion {
   updatedAt: string;
 }
 
+export type ProfileVisibility = 'private' | 'friends' | 'public';
+
+export interface UserPrivacySettings {
+  profileVisibility: ProfileVisibility;
+  allowFriendRequests: boolean;
+  participateInLeaderboard: boolean;
+  allowFriendsToSeeProgress: boolean;
+}
+
+export const DEFAULT_PRIVACY_SETTINGS: UserPrivacySettings = {
+  profileVisibility: 'private',
+  allowFriendRequests: false,
+  participateInLeaderboard: false,
+  allowFriendsToSeeProgress: false,
+};
+
 export interface UserProfile {
   uid: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
+  customPhotoURL?: string | null;
+  googlePhotoURL?: string | null;
+  privacy?: UserPrivacySettings;
   themePreference: 'light' | 'dark' | 'system';
   weekStartsOn: 0 | 1; // 1 = Monday, 0 = Sunday
   timezone: string;

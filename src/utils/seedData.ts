@@ -1,7 +1,7 @@
 import type { Habit, HabitCompletion } from '../types/habit';
 import { formatLocalDate, getDaysInMonth } from './dateUtils';
 
-export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'updatedAt'>[] = [
+export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'startDate'>[] = [
   {
     name: 'Wake up at 6AM',
     description: 'Rise early and start the morning with energy and focus',
@@ -14,7 +14,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     priority: 'high',
     reminderEnabled: true,
     reminderTime: '06:00',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -27,7 +26,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     targetType: 'boolean',
     category: 'health',
     priority: 'medium',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -44,7 +42,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     priority: 'high',
     reminderEnabled: true,
     reminderTime: '09:00',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -59,7 +56,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     priority: 'high',
     reminderEnabled: true,
     reminderTime: '18:00',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -72,7 +68,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     targetType: 'boolean',
     category: 'fitness',
     priority: 'low',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -85,7 +80,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     targetType: 'boolean',
     category: 'mindfulness',
     priority: 'medium',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -98,7 +92,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     targetType: 'boolean',
     category: 'study',
     priority: 'high',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -111,7 +104,6 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     targetType: 'boolean',
     category: 'productivity',
     priority: 'medium',
-    startDate: '2026-09-01',
     archived: false,
   },
   {
@@ -124,21 +116,53 @@ export const INITIAL_SEED_HABITS: Omit<Habit, 'id' | 'userId' | 'createdAt' | 'u
     targetType: 'boolean',
     category: 'finance',
     priority: 'medium',
-    startDate: '2026-09-01',
     archived: false,
   },
 ];
 
 /**
- * Creates sample seed data for the specified user and month/year
- * with realistic completion patterns mirroring reference screenshots!
+ * Generates clean initial habits for a newly authenticated Firebase user.
+ * ZERO completion records are created — all checkboxes start completely empty.
  */
-export function generateSeedData(userId: string, year: number = 2026, month: number = 8) {
+export function generateCleanSeedHabits(
+  userId: string,
+  year?: number,
+  month?: number
+): Habit[] {
   const timestamp = new Date().toISOString();
+  const now = new Date();
+  const y = year !== undefined ? year : now.getFullYear();
+  const m = month !== undefined ? month : now.getMonth();
+  const startOfMonth = formatLocalDate(new Date(y, m, 1));
+
+  return INITIAL_SEED_HABITS.map((item, index) => ({
+    ...item,
+    id: `habit_${index + 1}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`,
+    userId,
+    startDate: startOfMonth,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  }));
+}
+
+/**
+ * Creates sample seed data for the specified user and month/year
+ * with realistic completion patterns mirroring reference screenshots.
+ * Used exclusively for Guest Demo Mode and manual sample data reload.
+ */
+export function generateSeedData(
+  userId: string,
+  year: number = new Date().getFullYear(),
+  month: number = new Date().getMonth()
+) {
+  const timestamp = new Date().toISOString();
+  const startOfMonth = formatLocalDate(new Date(year, month, 1));
+
   const habits: Habit[] = INITIAL_SEED_HABITS.map((item, index) => ({
     ...item,
     id: `seed-habit-${index + 1}`,
     userId,
+    startDate: startOfMonth,
     createdAt: timestamp,
     updatedAt: timestamp,
   }));

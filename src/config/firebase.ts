@@ -41,4 +41,16 @@ if (isFirebaseConfigured) {
   );
 }
 
+export const firebaseAuthDomain = firebaseConfig.authDomain || '';
+
+/**
+ * Returns true when running over HTTPS on the same origin as Firebase's configured authDomain
+ * (e.g., Firebase Hosting or Vercel with /__/auth/* reverse proxy + matching authDomain).
+ * Redirect sign-in works reliably without third-party storage blocking when same-origin.
+ */
+export const isSameOriginAuthDomain = (): boolean => {
+  if (typeof window === 'undefined' || !firebaseAuthDomain) return false;
+  return window.location.protocol === 'https:' && window.location.host === firebaseAuthDomain;
+};
+
 export { app, auth, db, googleProvider };

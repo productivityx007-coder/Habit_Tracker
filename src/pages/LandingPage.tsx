@@ -19,23 +19,52 @@ const GoogleMark: React.FC = () => (
 );
 
 export const LandingPage: React.FC = () => {
-  const { loginWithGoogle, loginAsGuest, user } = useAuth();
+  const {
+    loginWithGoogle,
+    loginAsGuest,
+    user,
+    loading: authLoading,
+    authError,
+    redirectFallbackBlocked,
+    clearAuthError,
+  } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [isLoggingIn, setIsLoggingIn] = React.useState(false);
+
+  React.useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setIsLoggingIn(false);
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const handleGoogleLogin = async () => {
+  const isAuthBusy = isLoggingIn || authLoading;
+
+  const handleGoogleLogin = async (mode: 'auto' | 'popup' | 'redirect' = 'auto') => {
+    if (isAuthBusy) return;
+    clearAuthError();
+    setIsLoggingIn(true);
+
     try {
-      setIsLoggingIn(true);
-      await loginWithGoogle();
-      navigate('/dashboard');
+      const outcome = await loginWithGoogle(mode);
+      if (outcome === 'cancelled') {
+        setIsLoggingIn(false);
+        toast.info('Google sign-in was cancelled.');
+      } else if (outcome === 'signed-in') {
+        setIsLoggingIn(false);
+      }
+      // If outcome === 'redirecting', keep button busy while navigating away
     } catch (err: any) {
-      toast.error(err.message || 'Google sign-in could not be completed.');
       setIsLoggingIn(false);
+      toast.error(err?.message || 'Google sign-in could not be completed.');
     }
   };
 
@@ -44,6 +73,36 @@ export const LandingPage: React.FC = () => {
     toast.success('Welcome to HabitFlow Demo! Enjoy exploring.');
     navigate('/dashboard');
   };
+
+  const authStatusNotice = authError ? (
+    <div
+      role="alert"
+      style={{
+        marginTop: '4px',
+        padding: '10px 12px',
+        borderRadius: 'var(--radius-sm)',
+        backgroundColor: 'var(--error-bg)',
+        border: '1px solid var(--border-subtle)',
+        color: 'var(--error-text)',
+        fontSize: '0.8rem',
+        lineHeight: 1.45,
+        textAlign: 'left',
+      }}
+    >
+      <p style={{ margin: 0 }}>{authError}</p>
+      {redirectFallbackBlocked && (
+        <button
+          type="button"
+          onClick={() => handleGoogleLogin('popup')}
+          disabled={isAuthBusy}
+          className="btn btn-secondary"
+          style={{ marginTop: '8px', width: '100%', height: '36px', fontSize: '0.8rem' }}
+        >
+          Try Popup Sign-In Instead
+        </button>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div className="auth-page-root">
@@ -68,14 +127,18 @@ export const LandingPage: React.FC = () => {
           <div className="mobile-login-actions">
             <button
               type="button"
-              onClick={handleGoogleLogin}
-              disabled={isLoggingIn}
+              onClick={() => handleGoogleLogin('auto')}
+              disabled={isAuthBusy}
               className="google-btn"
               aria-label="Continue with Google"
             >
               <GoogleMark />
-              <span>{isLoggingIn ? 'Signing in...' : 'Continue with Google'}</span>
+              <span>
+                {authLoading ? 'Completing sign-in...' : isLoggingIn ? 'Signing in...' : 'Continue with Google'}
+              </span>
             </button>
+
+            {authStatusNotice}
 
             <button
               type="button"
@@ -194,13 +257,17 @@ export const LandingPage: React.FC = () => {
               <div className="auth-card-actions">
                 <button
                   type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={isLoggingIn}
+                  onClick={() => handleGoogleLogin('auto')}
+                  disabled={isAuthBusy}
                   className="google-btn"
                 >
                   <GoogleMark />
-                  <span>{isLoggingIn ? 'Connecting...' : 'Continue with Google'}</span>
+                  <span>
+                    {authLoading ? 'Completing sign-in...' : isLoggingIn ? 'Connecting...' : 'Continue with Google'}
+                  </span>
                 </button>
+
+                {authStatusNotice}
 
                 <div className="auth-divider">
                   <span>or</span>

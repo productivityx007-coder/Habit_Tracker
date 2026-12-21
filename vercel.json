@@ -2,12 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/__/auth/(.*)",
-      "destination": "https://habit-tracker-90aa9.firebaseapp.com/__/auth/$1"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/__/auth/:path*",
+      "destination": "https://habit-tracker-90aa9.firebaseapp.com/__/auth/:path*"
     }
   ]
 }

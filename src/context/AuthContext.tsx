@@ -1,12 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
-  signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
   signOut as firebaseSignOut,
   onAuthStateChanged,
 } from 'firebase/auth';
-import type { Auth, User as FirebaseUser, UserCredential } from 'firebase/auth';
+import type { Auth, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, googleProvider, db, isFirebaseConfigured } from '../config/firebase';
 import type { UserProfile, UserPrivacySettings } from '../types/habit';
@@ -15,16 +14,16 @@ import { friendsService } from '../services/friendsService';
 import {
   type GoogleLoginMode,
   type GoogleLoginOutcome,
+  GUEST_STORAGE_KEY,
   clearRedirectPending,
   clearRedirectState,
+  createGuestUserProfile,
   formatFirebaseAuthError,
-  hasRedirectFailedInSession,
   isUserCancelledAuthError,
   markRedirectFailed,
   markRedirectPending,
   peekRedirectPending,
   performGoogleLoginFlow,
-  shouldPreferRedirectAuth,
 } from '../utils/authUtils';
 
 interface AuthContextType {
@@ -32,7 +31,6 @@ interface AuthContextType {
   loading: boolean;
   isFirebaseMode: boolean;
   authError: string | null;
-  redirectFallbackBlocked: boolean;
   clearAuthError: () => void;
   loginWithGoogle: (mode?: GoogleLoginMode) => Promise<GoogleLoginOutcome>;
   loginAsGuest: () => void;
@@ -42,8 +40,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const GUEST_STORAGE_KEY = 'habitflow_guest_user';
 
 type RedirectResolution =
   | { status: 'success'; user: FirebaseUser }
@@ -107,12 +103,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [redirectFallbackBlocked, setRedirectFallbackBlocked] = useState<boolean>(() =>
-    hasRedirectFailedInSession()
-  );
 
   const authInFlightRef = useRef<boolean>(false);
+  const redirectResetTimerRef = useRef<number | null>(null);
   const profileSyncMapRef = useRef<Map<string, Promise<UserProfile>>>(new Map());
+
+  const clearRedirectResetTimer = useCallback(() => {
+    if (redirectResetTimerRef.current !== null) {
+      window.clearTimeout(redirectResetTimerRef.current);
+      redirectResetTimerRef.current = null;
+    }
+  }, []);
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
@@ -209,17 +210,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return syncPromise;
   }, []);
 
-  // Reset in-flight guard when returning via browser back/forward cache
+  // Reset in-flight guard when returning via browser back/forward cache or tab focus
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
+        clearRedirectResetTimer();
         authInFlightRef.current = false;
         clearRedirectPending();
       }
     };
     window.addEventListener('pageshow', handlePageShow);
-    return () => window.removeEventListener('pageshow', handlePageShow);
-  }, []);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      clearRedirectResetTimer();
+    };
+  }, [clearRedirectResetTimer]);
 
   // Sync user profile from Firestore / handle redirect result / localStorage
   useEffect(() => {
@@ -240,18 +245,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           if (outcome.status === 'success') {
             clearRedirectState();
-            setRedirectFallbackBlocked(false);
             setAuthError(null);
             await syncFirebaseUserProfile(outcome.user);
           } else if (outcome.status === 'error') {
             if (!isUserCancelledAuthError(outcome.error)) {
               markRedirectFailed();
-              setRedirectFallbackBlocked(true);
               setAuthError(formatFirebaseAuthError(outcome.error));
             }
           } else if (outcome.status === 'none' && outcome.hadPendingRedirect && !auth?.currentUser) {
             markRedirectFailed();
-            setRedirectFallbackBlocked(true);
             setAuthError(formatFirebaseAuthError(null, { redirectFailedThirdPartyStorage: true }));
           }
         })
@@ -268,7 +270,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (firebaseUser) {
           clearRedirectState();
-          setRedirectFallbackBlocked(false);
           setAuthError(null);
           await syncFirebaseUserProfile(firebaseUser);
         } else {
@@ -310,36 +311,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [syncFirebaseUserProfile]);
 
-  const loginWithGoogle = async (mode: GoogleLoginMode = 'auto'): Promise<GoogleLoginOutcome> => {
+  const loginWithGoogle = async (mode: GoogleLoginMode = 'redirect'): Promise<GoogleLoginOutcome> => {
     if (!isFirebaseConfigured || !auth || !googleProvider) {
       throw new Error(
         'Firebase Google Authentication is not configured yet. Please configure your .env credentials or use Demo Guest Login to explore immediately!'
       );
     }
 
-    if (authInFlightRef.current) {
-      return 'cancelled';
-    }
-
     const firebaseAuth = auth;
     const provider = googleProvider;
-    authInFlightRef.current = true;
 
     try {
-      const outcome = await performGoogleLoginFlow<FirebaseUser, UserCredential>({
+      const outcome = await performGoogleLoginFlow({
         auth: firebaseAuth,
         googleProvider: provider,
         mode,
-        preferRedirect: shouldPreferRedirectAuth(),
-        redirectFailedInSession: hasRedirectFailedInSession(),
-        signInWithPopup,
-        signInWithRedirect,
-        onPopupSuccess: async (firebaseUser: FirebaseUser) => {
-          clearRedirectState();
-          setRedirectFallbackBlocked(false);
-          setAuthError(null);
-          await syncFirebaseUserProfile(firebaseUser);
+        isInFlight: () => authInFlightRef.current,
+        setInFlight: (active) => {
+          authInFlightRef.current = active;
+          clearRedirectResetTimer();
+          if (active && typeof window !== 'undefined') {
+            redirectResetTimerRef.current = window.setTimeout(() => {
+              authInFlightRef.current = false;
+              redirectResetTimerRef.current = null;
+            }, 10000);
+          }
         },
+        signInWithRedirect,
         onBeforeRedirect: (source) => {
           markRedirectPending(source);
           resetRedirectResolutionCache();
@@ -350,44 +348,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (outcome !== 'redirecting') {
+        clearRedirectResetTimer();
         authInFlightRef.current = false;
       }
       return outcome;
     } catch (error: unknown) {
+      clearRedirectResetTimer();
       authInFlightRef.current = false;
       const message = error instanceof Error ? error.message : formatFirebaseAuthError(error);
       setAuthError(message);
-      console.error('Google Sign In Error:', error);
+      console.error('Google Redirect Sign In Error:', error);
       throw new Error(message);
     }
   };
 
   const loginAsGuest = () => {
+    clearRedirectResetTimer();
+    authInFlightRef.current = false;
     clearRedirectState();
     setAuthError(null);
-    const guestProfile: UserProfile = {
-      uid: 'guest_user_demo',
-      email: 'demo@habitflow.app',
-      displayName: 'Alex Morgan',
-      photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
-      customPhotoURL: null,
-      googlePhotoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
-      privacy: { ...DEFAULT_PRIVACY_SETTINGS },
-      themePreference: 'system',
-      weekStartsOn: 1,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
-      createdAt: new Date().toISOString(),
-      isGuest: true,
-    };
+    const guestProfile = createGuestUserProfile();
     localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(guestProfile));
     setUser(guestProfile);
   };
 
   const logout = async () => {
+    clearRedirectResetTimer();
     authInFlightRef.current = false;
     clearRedirectState();
     resetRedirectResolutionCache();
-    setRedirectFallbackBlocked(false);
     setAuthError(null);
     if (isFirebaseConfigured && auth && user && !user.isGuest) {
       await firebaseSignOut(auth);
@@ -455,7 +444,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         isFirebaseMode: isFirebaseConfigured,
         authError,
-        redirectFallbackBlocked,
         clearAuthError,
         loginWithGoogle,
         loginAsGuest,

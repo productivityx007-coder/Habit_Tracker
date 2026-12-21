@@ -1,75 +1,25 @@
 import type { Auth, GoogleAuthProvider } from 'firebase/auth';
+import type { UserProfile } from '../types/habit';
+import { DEFAULT_PRIVACY_SETTINGS } from '../types/habit';
 
-export type GoogleLoginOutcome = 'signed-in' | 'redirecting' | 'cancelled';
+export type GoogleLoginOutcome = 'redirecting' | 'cancelled';
 
-export type GoogleLoginMode = 'auto' | 'popup' | 'redirect';
+export type GoogleLoginMode = 'auto' | 'redirect';
 
 export interface RedirectPendingState {
   startedAt: number;
-  source: 'mobile' | 'popup-blocked' | 'manual';
+  source: 'redirect' | 'manual';
 }
 
 export const REDIRECT_PENDING_KEY = 'habitflow_auth_redirect_pending';
 export const REDIRECT_FAILED_KEY = 'habitflow_auth_redirect_failed';
+export const GUEST_STORAGE_KEY = 'habitflow_guest_user';
 const REDIRECT_PENDING_TTL_MS = 5 * 60 * 1000;
-
-const MOBILE_UA_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
-const IN_APP_WEBVIEW_REGEX = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|\bwv\b/i;
-
-/**
- * Determines whether redirect-based OAuth should be preferred over a popup
- * (mobile browsers, iPadOS Safari, in-app WebViews, or standalone PWAs).
- */
-export function shouldPreferRedirectAuth(
-  userAgent?: string,
-  maxTouchPoints?: number,
-  isStandalone?: boolean
-): boolean {
-  const ua =
-    userAgent !== undefined
-      ? userAgent
-      : typeof navigator !== 'undefined'
-        ? navigator.userAgent || ''
-        : '';
-
-  const touchPoints =
-    maxTouchPoints !== undefined
-      ? maxTouchPoints
-      : typeof navigator !== 'undefined'
-        ? navigator.maxTouchPoints || 0
-        : 0;
-
-  const standalone =
-    isStandalone !== undefined
-      ? isStandalone
-      : typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(display-mode: standalone)').matches;
-
-  if (standalone) {
-    return true;
-  }
-
-  if (MOBILE_UA_REGEX.test(ua) || IN_APP_WEBVIEW_REGEX.test(ua)) {
-    return true;
-  }
-
-  // iPadOS Safari often reports a desktop Macintosh UA with multi-touch support
-  if (/Macintosh/i.test(ua) && touchPoints > 1) {
-    return true;
-  }
-
-  return false;
-}
 
 export function getFirebaseErrorCode(error: unknown): string | null {
   if (!error || typeof error !== 'object') return null;
   const maybeCode = (error as { code?: unknown }).code;
   return typeof maybeCode === 'string' ? maybeCode : null;
-}
-
-export function isPopupBlockedError(error: unknown): boolean {
-  return getFirebaseErrorCode(error) === 'auth/popup-blocked';
 }
 
 export function isUserCancelledAuthError(error: unknown): boolean {
@@ -82,14 +32,15 @@ export function formatFirebaseAuthError(
   options?: { redirectFailedThirdPartyStorage?: boolean }
 ): string {
   if (options?.redirectFailedThirdPartyStorage) {
-    return 'Google redirect sign-in could not complete because your browser blocked cross-site storage. Try popup sign-in instead, or ensure Firebase Auth is configured for your domain.';
+    return 'Google redirect sign-in could not complete because your browser blocked cross-site storage or cookies. Allow site storage for this domain and try again.';
   }
 
   const code = getFirebaseErrorCode(error);
 
   switch (code) {
     case 'auth/popup-blocked':
-      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
+    case 'auth/web-storage-unsupported':
+      return 'Browser storage or cookies are restricted. Allow site storage for authentication to complete and try again.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Google sign-in was cancelled before completion.';
@@ -99,8 +50,6 @@ export function formatFirebaseAuthError(
       return 'Google Sign-In is currently disabled for this Firebase project.';
     case 'auth/network-request-failed':
       return 'Network error while connecting to Google Sign-In. Check your internet connection and try again.';
-    case 'auth/web-storage-unsupported':
-      return 'Browser storage is disabled or unsupported. Enable cookies/site storage for authentication to work.';
     case 'auth/account-exists-with-different-credential':
       return 'An account already exists with the same email using a different sign-in method.';
     case 'auth/user-disabled':
@@ -121,7 +70,10 @@ function getSessionStorageSafe(): Storage | null {
   }
 }
 
-export function markRedirectPending(source: RedirectPendingState['source'], now = Date.now()): void {
+export function markRedirectPending(
+  source: RedirectPendingState['source'] = 'redirect',
+  now = Date.now()
+): void {
   const storage = getSessionStorageSafe();
   if (!storage) return;
   try {
@@ -145,7 +97,7 @@ export function peekRedirectPending(now = Date.now()): RedirectPendingState | nu
     }
     return {
       startedAt: parsed.startedAt,
-      source: parsed.source || 'manual',
+      source: parsed.source === 'manual' ? 'manual' : 'redirect',
     };
   } catch {
     return null;
@@ -193,82 +145,52 @@ export function clearRedirectState(): void {
   }
 }
 
-export interface GoogleSignInDeps<TCredential extends { user: TUser }, TUser> {
+export interface GoogleRedirectSignInDeps {
   auth: Auth;
   googleProvider: GoogleAuthProvider;
-  mode: GoogleLoginMode;
-  preferRedirect: boolean;
-  redirectFailedInSession: boolean;
-  signInWithPopup: (auth: Auth, provider: GoogleAuthProvider) => Promise<TCredential>;
+  mode?: GoogleLoginMode;
+  isInFlight?: () => boolean;
+  setInFlight?: (active: boolean) => void;
   signInWithRedirect: (auth: Auth, provider: GoogleAuthProvider) => Promise<never | void>;
-  onPopupSuccess: (user: TUser) => Promise<void>;
   onBeforeRedirect: (source: RedirectPendingState['source']) => void;
   onRedirectError: () => void;
 }
 
 /**
- * Coordinates Google popup vs. redirect authentication synchronously from the click call stack.
- * Zero awaits happen before signInWithPopup/signInWithRedirect so browser user activation is preserved.
+ * Initiates redirect-only Google authentication synchronously from the click call stack.
+ * Always calls signInWithRedirect and never uses popup authentication or pre-redirect awaits.
  */
-export async function performGoogleLoginFlow<TUser, TCredential extends { user: TUser }>(
-  deps: GoogleSignInDeps<TCredential, TUser>
+export async function performGoogleLoginFlow(
+  deps: GoogleRedirectSignInDeps
 ): Promise<GoogleLoginOutcome> {
   const {
     auth,
     googleProvider,
-    mode,
-    preferRedirect,
-    redirectFailedInSession,
-    signInWithPopup,
+    mode = 'redirect',
+    isInFlight,
+    setInFlight,
     signInWithRedirect,
-    onPopupSuccess,
     onBeforeRedirect,
     onRedirectError,
   } = deps;
 
-  const useRedirect =
-    mode === 'redirect' || (mode === 'auto' && preferRedirect && !redirectFailedInSession);
-
-  if (useRedirect) {
-    const source: RedirectPendingState['source'] = mode === 'redirect' ? 'manual' : 'mobile';
-    onBeforeRedirect(source);
-    try {
-      await signInWithRedirect(auth, googleProvider);
-      return 'redirecting';
-    } catch (error) {
-      onRedirectError();
-      throw new Error(formatFirebaseAuthError(error));
-    }
+  if (isInFlight?.()) {
+    return 'cancelled';
   }
 
+  setInFlight?.(true);
+  const source: RedirectPendingState['source'] = mode === 'redirect' ? 'redirect' : 'manual';
+  onBeforeRedirect(source);
+
   try {
-    const credential = await signInWithPopup(auth, googleProvider);
-    await onPopupSuccess(credential.user);
-    return 'signed-in';
-  } catch (error: unknown) {
+    await signInWithRedirect(auth, googleProvider);
+    return 'redirecting';
+  } catch (error) {
+    onRedirectError();
+    setInFlight?.(false);
     if (isUserCancelledAuthError(error)) {
       return 'cancelled';
     }
-
-    if (isPopupBlockedError(error)) {
-      if (mode !== 'popup' && !redirectFailedInSession) {
-        onBeforeRedirect('popup-blocked');
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return 'redirecting';
-        } catch (redirectError) {
-          onRedirectError();
-          throw new Error(formatFirebaseAuthError(redirectError));
-        }
-      }
-
-      throw new Error(
-        formatFirebaseAuthError(error, {
-          redirectFailedThirdPartyStorage: redirectFailedInSession,
-        })
-      );
-    }
-
     throw new Error(formatFirebaseAuthError(error));
   }
 }
@@ -325,4 +247,23 @@ export async function resolveRedirectOutcome<TUser, TCredential extends { user: 
       errorMessage: formatFirebaseAuthError(error),
     };
   }
+}
+
+export function createGuestUserProfile(): UserProfile {
+  return {
+    uid: 'guest_user_demo',
+    email: 'demo@habitflow.app',
+    displayName: 'Alex Morgan',
+    photoURL:
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
+    customPhotoURL: null,
+    googlePhotoURL:
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
+    privacy: { ...DEFAULT_PRIVACY_SETTINGS },
+    themePreference: 'system',
+    weekStartsOn: 1,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
+    createdAt: new Date().toISOString(),
+    isGuest: true,
+  };
 }

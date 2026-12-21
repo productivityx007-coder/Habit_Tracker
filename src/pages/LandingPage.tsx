@@ -25,22 +25,33 @@ export const LandingPage: React.FC = () => {
     user,
     loading: authLoading,
     authError,
-    redirectFallbackBlocked,
     clearAuthError,
   } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [isLoggingIn, setIsLoggingIn] = React.useState(false);
+  const redirectTimerRef = React.useRef<number | null>(null);
+
+  const clearRedirectTimer = React.useCallback(() => {
+    if (redirectTimerRef.current !== null) {
+      window.clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
+  }, []);
 
   React.useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
+        clearRedirectTimer();
         setIsLoggingIn(false);
       }
     };
     window.addEventListener('pageshow', handlePageShow);
-    return () => window.removeEventListener('pageshow', handlePageShow);
-  }, []);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      clearRedirectTimer();
+    };
+  }, [clearRedirectTimer]);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
@@ -48,21 +59,27 @@ export const LandingPage: React.FC = () => {
 
   const isAuthBusy = isLoggingIn || authLoading;
 
-  const handleGoogleLogin = async (mode: 'auto' | 'popup' | 'redirect' = 'auto') => {
+  const handleGoogleLogin = async () => {
     if (isAuthBusy) return;
     clearAuthError();
     setIsLoggingIn(true);
 
     try {
-      const outcome = await loginWithGoogle(mode);
+      const outcome = await loginWithGoogle('redirect');
       if (outcome === 'cancelled') {
+        clearRedirectTimer();
         setIsLoggingIn(false);
         toast.info('Google sign-in was cancelled.');
-      } else if (outcome === 'signed-in') {
-        setIsLoggingIn(false);
+      } else if (outcome === 'redirecting') {
+        // Keep button disabled while browser navigates, with a safety fallback reset if navigation is interrupted
+        clearRedirectTimer();
+        redirectTimerRef.current = window.setTimeout(() => {
+          setIsLoggingIn(false);
+          redirectTimerRef.current = null;
+        }, 10000);
       }
-      // If outcome === 'redirecting', keep button busy while navigating away
     } catch (err: any) {
+      clearRedirectTimer();
       setIsLoggingIn(false);
       toast.error(err?.message || 'Google sign-in could not be completed.');
     }
@@ -90,17 +107,6 @@ export const LandingPage: React.FC = () => {
       }}
     >
       <p style={{ margin: 0 }}>{authError}</p>
-      {redirectFallbackBlocked && (
-        <button
-          type="button"
-          onClick={() => handleGoogleLogin('popup')}
-          disabled={isAuthBusy}
-          className="btn btn-secondary"
-          style={{ marginTop: '8px', width: '100%', height: '36px', fontSize: '0.8rem' }}
-        >
-          Try Popup Sign-In Instead
-        </button>
-      )}
     </div>
   ) : null;
 
@@ -127,7 +133,7 @@ export const LandingPage: React.FC = () => {
           <div className="mobile-login-actions">
             <button
               type="button"
-              onClick={() => handleGoogleLogin('auto')}
+              onClick={handleGoogleLogin}
               disabled={isAuthBusy}
               className="google-btn"
               aria-label="Continue with Google"
@@ -257,7 +263,7 @@ export const LandingPage: React.FC = () => {
               <div className="auth-card-actions">
                 <button
                   type="button"
-                  onClick={() => handleGoogleLogin('auto')}
+                  onClick={handleGoogleLogin}
                   disabled={isAuthBusy}
                   className="google-btn"
                 >

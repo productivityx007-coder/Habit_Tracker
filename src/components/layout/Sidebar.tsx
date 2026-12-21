@@ -90,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="sidebar-brand">
           <div className="brand-content">
             <div className="brand-icon-wrapper" title="HabitFlow">
-              <HabitFlowIcon size={20} />
+              <HabitFlowIcon size={18} />
             </div>
             {!isCollapsed && (
               <div className="brand-text-wrap">
@@ -124,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 data-tooltip={item.label}
               >
                 <span className="nav-icon-wrap">
-                  <Icon size={20} />
+                  <Icon size={18} strokeWidth={1.85} />
                 </span>
                 {!isCollapsed && <span className="nav-label">{item.label}</span>}
               </NavLink>
@@ -171,6 +171,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               )}
               <button 
+                type="button"
                 onClick={logout} 
                 className="btn-ghost logout-btn" 
                 title="Log out"

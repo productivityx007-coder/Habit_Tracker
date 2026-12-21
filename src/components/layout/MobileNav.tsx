@@ -9,7 +9,7 @@ export const MobileNav: React.FC = () => {
         to="/dashboard" 
         className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
       >
-        <LayoutDashboard size={20} />
+        <LayoutDashboard size={19} strokeWidth={1.85} />
         <span>Today</span>
       </NavLink>
 
@@ -17,7 +17,7 @@ export const MobileNav: React.FC = () => {
         to="/matrix" 
         className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
       >
-        <Table2 size={20} />
+        <Table2 size={19} strokeWidth={1.85} />
         <span>Matrix</span>
       </NavLink>
 
@@ -25,7 +25,7 @@ export const MobileNav: React.FC = () => {
         to="/friends" 
         className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
       >
-        <Users size={20} />
+        <Users size={19} strokeWidth={1.85} />
         <span>Friends</span>
       </NavLink>
 
@@ -33,7 +33,7 @@ export const MobileNav: React.FC = () => {
         to="/analytics" 
         className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
       >
-        <BarChart3 size={20} />
+        <BarChart3 size={19} strokeWidth={1.85} />
         <span>Analytics</span>
       </NavLink>
 
@@ -41,7 +41,7 @@ export const MobileNav: React.FC = () => {
         to="/settings" 
         className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
       >
-        <Settings size={20} />
+        <Settings size={19} strokeWidth={1.85} />
         <span>Settings</span>
       </NavLink>
     </nav>

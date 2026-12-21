@@ -73,6 +73,26 @@ const DEFAULT_DEMO_USERS: PublicUserProfile[] = [
     createdAt: '2026-08-25T14:00:00.000Z',
     updatedAt: '2026-08-25T14:00:00.000Z',
   },
+  {
+    uid: 'demo_user_marcus',
+    displayName: 'Marcus Chen',
+    photoURL: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80',
+    profileVisibility: 'friends',
+    allowFriendRequests: true,
+    allowFriendsToSeeProgress: true,
+    createdAt: '2026-07-18T09:00:00.000Z',
+    updatedAt: '2026-07-18T09:00:00.000Z',
+  },
+  {
+    uid: 'demo_user_elena',
+    displayName: 'Elena Rostova',
+    photoURL: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=256&q=80',
+    profileVisibility: 'friends',
+    allowFriendRequests: true,
+    allowFriendsToSeeProgress: true,
+    createdAt: '2026-08-10T11:30:00.000Z',
+    updatedAt: '2026-08-10T11:30:00.000Z',
+  },
 ];
 
 function getFriendshipDocId(uidA: string, uidB: string): string {
@@ -116,8 +136,24 @@ export const friendsService = {
    * Initializes mock storage for demo mode
    */
   initDemoStorage(): void {
-    if (!safeStorage.getItem(DEMO_PUBLIC_PROFILES_KEY)) {
+    const existingProfilesRaw = safeStorage.getItem(DEMO_PUBLIC_PROFILES_KEY);
+    if (!existingProfilesRaw) {
       safeStorage.setItem(DEMO_PUBLIC_PROFILES_KEY, JSON.stringify(DEFAULT_DEMO_USERS));
+    } else {
+      try {
+        const existingProfiles: PublicUserProfile[] = JSON.parse(existingProfilesRaw);
+        const missingDefaults = DEFAULT_DEMO_USERS.filter(
+          (def) => !existingProfiles.some((p) => p.uid === def.uid)
+        );
+        if (missingDefaults.length > 0) {
+          safeStorage.setItem(
+            DEMO_PUBLIC_PROFILES_KEY,
+            JSON.stringify([...existingProfiles, ...missingDefaults])
+          );
+        }
+      } catch {
+        safeStorage.setItem(DEMO_PUBLIC_PROFILES_KEY, JSON.stringify(DEFAULT_DEMO_USERS));
+      }
     }
     if (!safeStorage.getItem(DEMO_REQUESTS_KEY)) {
       // Seed 1 incoming request to guest_user_demo

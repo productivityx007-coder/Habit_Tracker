@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
@@ -15,6 +15,7 @@ export const AppShell: React.FC = () => {
   const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const { addHabit } = useHabits();
+  const location = useLocation();
 
   // Save desktop collapsed state to session
   const toggleDesktopCollapse = () => {
@@ -61,8 +62,10 @@ export const AppShell: React.FC = () => {
           isSidebarCollapsed={isDesktopCollapsed}
         />
 
-        <main className="page-container animate-fade-in">
-          <Outlet context={{ onOpenAddHabit: () => setIsAddModalOpen(true) }} />
+        <main className="page-container">
+          <div key={location.pathname} className="animate-fade-in">
+            <Outlet context={{ onOpenAddHabit: () => setIsAddModalOpen(true) }} />
+          </div>
         </main>
 
         <MobileNav />

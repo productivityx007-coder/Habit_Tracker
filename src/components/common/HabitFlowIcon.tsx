@@ -1,49 +1,50 @@
 import React from 'react';
 
 /**
- * HabitFlow brand icon — calendar with checkmark.
- * Replaces the former Sparkles icon in all branding locations.
- * Pure inline SVG; renders crisply at any `size`.
+ * HabitFlow brand icon — minimal geometric calendar with emerald checkmark.
  */
 interface HabitFlowIconProps {
-  /** Rendered width & height in px (the SVG square is 1:1). */
   size?: number;
-  /** Optional className forwarded to the <svg> element. */
   className?: string;
 }
 
 export const HabitFlowIcon: React.FC<HabitFlowIconProps> = ({
-  size = 24,
+  size = 20,
   className,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={size}
     height={size}
-    viewBox="0 0 32 32"
+    viewBox="0 0 24 24"
     fill="none"
     aria-hidden="true"
     className={className}
   >
-    {/* Calendar body */}
-    <rect x="2" y="6" width="28" height="24" rx="4" ry="4" fill="white" fillOpacity="0.92" />
-
-    {/* Header band */}
-    <rect x="2" y="6" width="28" height="9" rx="4" ry="4" fill="white" fillOpacity="0.3" />
-    {/* Bottom straight edge over rounded top of header band */}
-    <rect x="2" y="11" width="28" height="4" fill="white" fillOpacity="0.3" />
-
-    {/* Left ring tab */}
-    <rect x="9" y="3" width="4" height="7" rx="2" ry="2" fill="white" fillOpacity="0.9" />
-
-    {/* Right ring tab */}
-    <rect x="19" y="3" width="4" height="7" rx="2" ry="2" fill="white" fillOpacity="0.9" />
-
-    {/* Checkmark — bold, centered in lower portion of calendar */}
+    <rect
+      x="3"
+      y="4.5"
+      width="18"
+      height="16.5"
+      rx="3.5"
+      fill="#171F27"
+      stroke="#28333D"
+      strokeWidth="1.5"
+    />
+    <line
+      x1="3.75"
+      y1="9.25"
+      x2="20.25"
+      y2="9.25"
+      stroke="#28333D"
+      strokeWidth="1.25"
+    />
+    <rect x="7.25" y="2.25" width="2" height="4" rx="1" fill="#9AA8B5" />
+    <rect x="14.75" y="2.25" width="2" height="4" rx="1" fill="#9AA8B5" />
     <polyline
-      points="9,18 14,23 23,13"
-      stroke="white"
-      strokeWidth="3"
+      points="8.25,14.75 11,17.5 16,12.25"
+      stroke="#65D69A"
+      strokeWidth="2.1"
       strokeLinecap="round"
       strokeLinejoin="round"
       fill="none"

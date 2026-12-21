@@ -1,21 +1,22 @@
 import React, { useState } from 'react';
-import { 
-  Users, 
-  Search, 
-  UserPlus, 
-  UserCheck, 
-  Clock, 
-  Check, 
-  X, 
-  UserMinus, 
-  Sparkles, 
-  ShieldCheck, 
-  Eye
+import {
+  Users,
+  Search,
+  UserPlus,
+  UserCheck,
+  Clock,
+  Check,
+  X,
+  UserMinus,
+  ShieldCheck,
+  Eye,
 } from 'lucide-react';
 import { useFriends } from '../context/FriendsContext';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { FriendProfileModal } from '../components/friends/FriendProfileModal';
 import { DeleteConfirmModal } from '../components/habits/DeleteConfirmModal';
+import { PageHeader } from '../components/common/PageHeader';
+import { EmptyState } from '../components/common/EmptyState';
 import type { PublicUserProfile, FriendItem, FriendViewProfile, FriendRequest } from '../types/friend';
 
 export const FriendsPage: React.FC = () => {
@@ -33,24 +34,18 @@ export const FriendsPage: React.FC = () => {
     getFriendProfile,
   } = useFriends();
 
-  // Tab State: 'friends' | 'search' | 'requests'
   const [activeTab, setActiveTab] = useState<'friends' | 'requests' | 'search'>('friends');
-
-  // Search State
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<PublicUserProfile[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
 
-  // Selected Friend Profile Modal
   const [selectedFriendProfile, setSelectedFriendProfile] = useState<FriendViewProfile | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  // Friend Removal State
   const [friendToRemove, setFriendToRemove] = useState<FriendItem | null>(null);
   const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
 
-  // Search handler
   const handleSearch = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const query = searchQuery.trim();
@@ -79,11 +74,20 @@ export const FriendsPage: React.FC = () => {
         ...profile,
         friendSince: friend.friendSince,
       });
-      setIsProfileModalOpen(true);
+    } else {
+      // Fallback when a friend's public profile is private or unavailable
+      setSelectedFriendProfile({
+        uid: friend.friendUid,
+        displayName: friend.friendDisplayName,
+        photoURL: friend.friendPhotoURL,
+        friendSince: friend.friendSince,
+        profileVisibility: 'private',
+        allowFriendsToSeeProgress: false,
+      });
     }
+    setIsProfileModalOpen(true);
   };
 
-  // Helper to check relationship with a searched user
   type RelationshipStatus =
     | { type: 'friends' }
     | { type: 'outgoing'; requestId: string }
@@ -108,182 +112,107 @@ export const FriendsPage: React.FC = () => {
   const totalRequestsCount = incomingRequests.length + outgoingRequests.length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '960px' }}>
-      {/* Page Header */}
-      <div>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
-          Friends & Social
-        </h1>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-          Connect with friends, share accountability milestones, and cheer each other on.
-        </p>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          borderBottom: '1px solid var(--border-subtle)',
-          paddingBottom: '2px',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab('friends')}
-          className={`btn-ghost ${activeTab === 'friends' ? 'active' : ''}`}
-          style={{
-            padding: '10px 18px',
-            fontSize: '0.9rem',
-            fontWeight: 700,
-            borderRadius: 'var(--radius-md) var(--radius-md) 0 0',
-            borderBottom: activeTab === 'friends' ? '2px solid var(--primary)' : '2px solid transparent',
-            color: activeTab === 'friends' ? 'var(--primary)' : 'var(--text-secondary)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <Users size={17} />
-          <span>My Friends</span>
-          <span
-            style={{
-              fontSize: '0.72rem',
-              padding: '2px 7px',
-              borderRadius: '999px',
-              backgroundColor: activeTab === 'friends' ? 'var(--primary-light)' : 'var(--bg-secondary)',
-              color: activeTab === 'friends' ? 'var(--primary)' : 'var(--text-muted)',
-            }}
-          >
-            {friends.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('requests')}
-          className={`btn-ghost ${activeTab === 'requests' ? 'active' : ''}`}
-          style={{
-            padding: '10px 18px',
-            fontSize: '0.9rem',
-            fontWeight: 700,
-            borderRadius: 'var(--radius-md) var(--radius-md) 0 0',
-            borderBottom: activeTab === 'requests' ? '2px solid var(--primary)' : '2px solid transparent',
-            color: activeTab === 'requests' ? 'var(--primary)' : 'var(--text-secondary)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <Clock size={17} />
-          <span>Requests</span>
-          {totalRequestsCount > 0 && (
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                padding: '2px 7px',
-                borderRadius: '999px',
-                backgroundColor: incomingRequests.length > 0 ? 'var(--accent-rose)' : 'var(--primary-light)',
-                color: incomingRequests.length > 0 ? '#fff' : 'var(--primary)',
-              }}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '960px' }}>
+      <PageHeader
+        title="Friends & Social"
+        description="Connect with friends, manage requests, and stay accountable together."
+        actions={
+          <div className="segmented-control" role="tablist" aria-label="Friends sections">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'friends'}
+              onClick={() => setActiveTab('friends')}
+              className={`segmented-btn ${activeTab === 'friends' ? 'active' : ''}`}
             >
-              {totalRequestsCount}
-            </span>
-          )}
-        </button>
+              <Users size={14} />
+              <span>Friends</span>
+              <span className="badge badge-neutral tabular-nums" style={{ padding: '1px 6px', fontSize: '0.68rem' }}>
+                {friends.length}
+              </span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('search')}
-          className={`btn-ghost ${activeTab === 'search' ? 'active' : ''}`}
-          style={{
-            padding: '10px 18px',
-            fontSize: '0.9rem',
-            fontWeight: 700,
-            borderRadius: 'var(--radius-md) var(--radius-md) 0 0',
-            borderBottom: activeTab === 'search' ? '2px solid var(--primary)' : '2px solid transparent',
-            color: activeTab === 'search' ? 'var(--primary)' : 'var(--text-secondary)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <Search size={17} />
-          <span>Find Friends</span>
-        </button>
-      </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'requests'}
+              onClick={() => setActiveTab('requests')}
+              className={`segmented-btn ${activeTab === 'requests' ? 'active' : ''}`}
+            >
+              <Clock size={14} />
+              <span>Requests</span>
+              {totalRequestsCount > 0 && (
+                <span
+                  className={`badge tabular-nums ${incomingRequests.length > 0 ? 'badge-emerald' : 'badge-neutral'}`}
+                  style={{ padding: '1px 6px', fontSize: '0.68rem' }}
+                >
+                  {totalRequestsCount}
+                </span>
+              )}
+            </button>
 
-      {/* ========================================================
-          TAB 1: MY FRIENDS
-          ======================================================== */}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'search'}
+              onClick={() => setActiveTab('search')}
+              className={`segmented-btn ${activeTab === 'search' ? 'active' : ''}`}
+            >
+              <Search size={14} />
+              <span>Discover</span>
+            </button>
+          </div>
+        }
+      />
+
+      {/* TAB 1: MY FRIENDS */}
       {activeTab === 'friends' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div>
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            <div className="card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
               Loading friends...
             </div>
           ) : friends.length === 0 ? (
-            <div className="card" style={{ padding: '48px 24px', textAlign: 'center' }}>
-              <div
-                style={{
-                  width: '56px',
-                  height: '56px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--primary-light)',
-                  color: 'var(--primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 16px',
-                }}
-              >
-                <Users size={28} />
-              </div>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '6px' }}>No friends yet</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', maxWidth: '420px', margin: '0 auto 20px' }}>
-                Habit tracking is more fun and consistent together. Search for friends by username or display name to connect.
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab('search')}
-                className="btn btn-primary"
-                style={{ fontSize: '0.85rem', padding: '10px 20px', margin: '0 auto' }}
-              >
-                <Search size={15} />
-                <span>Search for Friends</span>
-              </button>
-            </div>
+            <EmptyState
+              icon={<Users size={22} />}
+              title="No friends connected yet"
+              description="Search for HabitFlow members by display name to connect and follow milestones."
+              action={
+                <button type="button" onClick={() => setActiveTab('search')} className="btn btn-primary">
+                  <Search size={15} />
+                  <span>Find Friends</span>
+                </button>
+              }
+            />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '14px' }}>
               {friends.map((friend) => (
                 <div
                   key={friend.friendshipId}
                   className="card"
                   style={{
-                    padding: '18px',
+                    padding: '16px',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    gap: '16px',
-                    transition: 'all 0.15s ease',
+                    gap: '14px',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <UserAvatar
                       photoURL={friend.friendPhotoURL}
                       displayName={friend.friendDisplayName}
                       style={{
-                        width: '52px',
-                        height: '52px',
+                        width: '44px',
+                        height: '44px',
                         borderRadius: '50%',
-                        border: '2px solid var(--border-subtle)',
+                        border: '1px solid var(--border-strong)',
                         objectFit: 'cover',
+                        flexShrink: 0,
                       }}
                     />
-                    <div style={{ overflow: 'hidden' }}>
-                      <p style={{ fontWeight: 800, fontSize: '1rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ fontWeight: 600, fontSize: '0.95rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                         {friend.friendDisplayName}
                       </p>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -296,12 +225,12 @@ export const FriendsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid var(--border-divider)', paddingTop: '12px' }}>
                     <button
                       type="button"
                       onClick={() => handleOpenFriendProfile(friend)}
                       className="btn btn-secondary"
-                      style={{ flex: 1, fontSize: '0.8rem', padding: '7px 12px', gap: '6px' }}
+                      style={{ flex: 1, fontSize: '0.8rem', minHeight: '34px' }}
                     >
                       <Eye size={14} />
                       <span>View Profile</span>
@@ -313,12 +242,12 @@ export const FriendsPage: React.FC = () => {
                         setFriendToRemove(friend);
                         setIsRemoveModalOpen(true);
                       }}
-                      className="btn-ghost"
-                      style={{ padding: '7px 10px', color: 'var(--text-muted)' }}
+                      className="icon-btn"
+                      style={{ width: '34px', height: '34px', color: 'var(--text-muted)' }}
                       title="Remove Friend"
                       aria-label="Remove friend"
                     >
-                      <UserMinus size={16} />
+                      <UserMinus size={15} />
                     </button>
                   </div>
                 </div>
@@ -328,65 +257,38 @@ export const FriendsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ========================================================
-          TAB 2: FRIEND REQUESTS (Incoming & Outgoing)
-          ======================================================== */}
+      {/* TAB 2: FRIEND REQUESTS */}
       {activeTab === 'requests' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Incoming Requests */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Incoming Friend Requests</h2>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Requests from members who want to connect with you
-                </span>
+                <h2 className="card-title">Incoming Requests</h2>
+                <span className="card-subtitle">Members who want to connect with you</span>
               </div>
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  padding: '3px 9px',
-                  borderRadius: '999px',
-                  backgroundColor: incomingRequests.length > 0 ? 'var(--accent-rose)' : 'var(--bg-secondary)',
-                  color: incomingRequests.length > 0 ? '#fff' : 'var(--text-muted)',
-                }}
-              >
+              <span className={`badge tabular-nums ${incomingRequests.length > 0 ? 'badge-emerald' : 'badge-neutral'}`}>
                 {incomingRequests.length} Pending
               </span>
             </div>
 
             <div className="card-body">
               {incomingRequests.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--text-muted)' }}>
-                  <p style={{ fontSize: '0.9rem' }}>No incoming requests right now.</p>
-                </div>
+                <p style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  No incoming requests right now.
+                </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {incomingRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '12px 14px',
-                        borderRadius: 'var(--radius-md)',
-                        backgroundColor: 'var(--bg-secondary)',
-                        border: '1px solid var(--border-subtle)',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                      }}
-                    >
+                    <div key={req.id} className="habit-row-item" style={{ flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <UserAvatar
                           photoURL={req.fromPhotoURL}
                           displayName={req.fromDisplayName}
-                          style={{ width: '42px', height: '42px', borderRadius: '50%' }}
+                          style={{ width: '38px', height: '38px', borderRadius: '50%', border: '1px solid var(--border-strong)' }}
                         />
                         <div>
-                          <p style={{ fontWeight: 800, fontSize: '0.95rem' }}>{req.fromDisplayName}</p>
-                          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{req.fromDisplayName}</p>
+                          <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                             Sent{' '}
                             {new Date(req.createdAt).toLocaleDateString(undefined, {
                               month: 'short',
@@ -401,7 +303,7 @@ export const FriendsPage: React.FC = () => {
                           type="button"
                           onClick={() => acceptFriendRequest(req)}
                           className="btn btn-primary"
-                          style={{ fontSize: '0.8rem', padding: '6px 14px', gap: '6px' }}
+                          style={{ fontSize: '0.8rem', minHeight: '34px', padding: '6px 12px' }}
                         >
                           <Check size={14} />
                           <span>Accept</span>
@@ -410,7 +312,7 @@ export const FriendsPage: React.FC = () => {
                           type="button"
                           onClick={() => declineFriendRequest(req.id)}
                           className="btn btn-secondary"
-                          style={{ fontSize: '0.8rem', padding: '6px 12px', gap: '6px' }}
+                          style={{ fontSize: '0.8rem', minHeight: '34px', padding: '6px 12px' }}
                         >
                           <X size={14} />
                           <span>Decline</span>
@@ -423,61 +325,36 @@ export const FriendsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Outgoing Requests */}
           <div className="card">
             <div className="card-header">
               <div>
                 <h2 className="card-title">Sent Requests</h2>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Requests you have sent waiting for response
-                </span>
+                <span className="card-subtitle">Requests awaiting a response</span>
               </div>
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  padding: '3px 9px',
-                  borderRadius: '999px',
-                  backgroundColor: 'var(--bg-secondary)',
-                  color: 'var(--text-muted)',
-                }}
-              >
+              <span className="badge badge-neutral tabular-nums">
                 {outgoingRequests.length} Sent
               </span>
             </div>
 
             <div className="card-body">
               {outgoingRequests.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--text-muted)' }}>
-                  <p style={{ fontSize: '0.9rem' }}>No pending sent requests.</p>
-                </div>
+                <p style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  No pending sent requests.
+                </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {outgoingRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '12px 14px',
-                        borderRadius: 'var(--radius-md)',
-                        backgroundColor: 'var(--bg-secondary)',
-                        border: '1px solid var(--border-subtle)',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                      }}
-                    >
+                    <div key={req.id} className="habit-row-item" style={{ flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <UserAvatar
                           photoURL={req.toPhotoURL}
                           displayName={req.toDisplayName}
-                          style={{ width: '42px', height: '42px', borderRadius: '50%' }}
+                          style={{ width: '38px', height: '38px', borderRadius: '50%', border: '1px solid var(--border-strong)' }}
                         />
                         <div>
-                          <p style={{ fontWeight: 800, fontSize: '0.95rem' }}>{req.toDisplayName}</p>
-                          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            Pending response • Sent{' '}
+                          <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{req.toDisplayName}</p>
+                          <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                            Pending · Sent{' '}
                             {new Date(req.createdAt).toLocaleDateString(undefined, {
                               month: 'short',
                               day: 'numeric',
@@ -490,10 +367,10 @@ export const FriendsPage: React.FC = () => {
                         type="button"
                         onClick={() => cancelFriendRequest(req.id)}
                         className="btn btn-secondary"
-                        style={{ fontSize: '0.8rem', padding: '6px 12px', gap: '6px' }}
+                        style={{ fontSize: '0.8rem', minHeight: '34px', padding: '6px 12px' }}
                       >
                         <X size={14} />
-                        <span>Cancel Request</span>
+                        <span>Cancel</span>
                       </button>
                     </div>
                   ))}
@@ -504,43 +381,29 @@ export const FriendsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ========================================================
-          TAB 3: FIND FRIENDS (Search)
-          ======================================================== */}
+      {/* TAB 3: DISCOVER */}
       {activeTab === 'search' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Search Form Card */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Discover HabitFlow Members</h2>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Search by username or display name
-                </span>
+                <h2 className="card-title">Discover Members</h2>
+                <span className="card-subtitle">Search by display name</span>
               </div>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontSize: '0.72rem',
-                  fontWeight: 600,
-                  color: 'var(--accent-emerald)',
-                }}
-              >
-                <ShieldCheck size={14} />
+              <span className="badge badge-emerald">
+                <ShieldCheck size={12} />
                 <span>Privacy-Safe Search</span>
               </span>
             </div>
 
             <div className="card-body">
-              <form onSubmit={handleSearch} style={{ display: 'flex', gap: '10px' }}>
-                <div style={{ position: 'relative', flex: 1 }}>
+              <form onSubmit={handleSearch} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', flex: '1 1 220px' }}>
                   <Search
-                    size={18}
+                    size={16}
                     style={{
                       position: 'absolute',
-                      left: '14px',
+                      left: '12px',
                       top: '50%',
                       transform: 'translateY(-50%)',
                       color: 'var(--text-muted)',
@@ -552,130 +415,74 @@ export const FriendsPage: React.FC = () => {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search by display name..."
                     className="form-input"
-                    style={{ width: '100%', paddingLeft: '40px' }}
+                    style={{ width: '100%', paddingLeft: '36px' }}
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isSearching || !searchQuery.trim()}
                   className="btn btn-primary"
-                  style={{ fontSize: '0.875rem', padding: '0 20px', gap: '6px' }}
                 >
-                  <Search size={15} />
+                  <Search size={14} />
                   <span>{isSearching ? 'Searching...' : 'Search'}</span>
                 </button>
               </form>
 
-              <div
-                style={{
-                  marginTop: '14px',
-                  padding: '10px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--bg-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '0.75rem',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                <Sparkles size={14} color="var(--primary)" style={{ flexShrink: 0 }} />
-                <span>
-                  Tip: Members with <strong>Private</strong> profiles are protected and will never appear in discovery or search.
-                </span>
-              </div>
+              <p style={{ marginTop: '12px', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                Members with <strong style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Private</strong> profiles are hidden and never appear in discovery results.
+              </p>
             </div>
           </div>
 
-          {/* Search Results */}
           {hasSearched && (
             <div className="card">
               <div className="card-header">
-                <h3 style={{ fontSize: '1rem', fontWeight: 800 }}>Search Results</h3>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <h3 className="card-title">Search Results</h3>
+                <span className="card-subtitle tabular-nums">
                   {searchResults.length} {searchResults.length === 1 ? 'member' : 'members'} found
                 </span>
               </div>
 
               <div className="card-body">
                 {searchResults.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-muted)' }}>
-                    <p style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '4px' }}>No members found</p>
+                  <div style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--text-muted)' }}>
+                    <p style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                      No members found
+                    </p>
                     <p style={{ fontSize: '0.8rem' }}>
-                      Try searching with a different name or spelling. Remember that private accounts do not appear in search.
+                      Try a different display name. Private accounts do not appear in search.
                     </p>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     {searchResults.map((target) => {
                       const rel = getRelationshipStatus(target.uid);
 
                       return (
-                        <div
-                          key={target.uid}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '14px',
-                            borderRadius: 'var(--radius-md)',
-                            backgroundColor: 'var(--bg-secondary)',
-                            border: '1px solid var(--border-subtle)',
-                            flexWrap: 'wrap',
-                            gap: '12px',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <div key={target.uid} className="habit-row-item" style={{ flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <UserAvatar
                               photoURL={target.photoURL}
                               displayName={target.displayName}
-                              style={{ width: '48px', height: '48px', borderRadius: '50%' }}
+                              style={{ width: '40px', height: '40px', borderRadius: '50%', border: '1px solid var(--border-strong)' }}
                             />
                             <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <p style={{ fontWeight: 800, fontSize: '1rem' }}>{target.displayName}</p>
-                                <span
-                                  style={{
-                                    fontSize: '0.68rem',
-                                    fontWeight: 700,
-                                    padding: '2px 6px',
-                                    borderRadius: '999px',
-                                    backgroundColor:
-                                      target.profileVisibility === 'public'
-                                        ? 'rgba(2, 132, 199, 0.12)'
-                                        : 'var(--primary-light)',
-                                    color:
-                                      target.profileVisibility === 'public'
-                                        ? 'var(--accent-cyan)'
-                                        : 'var(--primary)',
-                                  }}
-                                >
-                                  {target.profileVisibility === 'public' ? 'Public Profile' : 'Friends Visibility'}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <p style={{ fontWeight: 600, fontSize: '0.925rem' }}>{target.displayName}</p>
+                                <span className={`badge ${target.profileVisibility === 'public' ? 'badge-info' : 'badge-neutral'}`}>
+                                  {target.profileVisibility === 'public' ? 'Public' : 'Friends'}
                                 </span>
                               </div>
-                              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                              <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                                 Joined {new Date(target.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
                               </p>
                             </div>
                           </div>
 
-                          {/* Action Button depending on relationship status */}
                           <div>
                             {rel.type === 'friends' ? (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  fontSize: '0.8rem',
-                                  fontWeight: 700,
-                                  color: 'var(--accent-emerald)',
-                                  padding: '6px 12px',
-                                  borderRadius: '999px',
-                                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                }}
-                              >
-                                <UserCheck size={15} />
+                              <span className="badge badge-emerald">
+                                <UserCheck size={13} />
                                 <span>Friends</span>
                               </span>
                             ) : rel.type === 'outgoing' ? (
@@ -683,42 +490,31 @@ export const FriendsPage: React.FC = () => {
                                 type="button"
                                 onClick={() => cancelFriendRequest(rel.requestId)}
                                 className="btn btn-secondary"
-                                style={{ fontSize: '0.8rem', padding: '6px 14px', gap: '6px' }}
+                                style={{ fontSize: '0.8rem', minHeight: '34px' }}
                               >
-                                <Clock size={14} />
-                                <span>Requested (Cancel)</span>
+                                <Clock size={13} />
+                                <span>Requested · Cancel</span>
                               </button>
                             ) : rel.type === 'incoming' ? (
                               <button
                                 type="button"
                                 onClick={() => acceptFriendRequest(rel.request)}
                                 className="btn btn-primary"
-                                style={{ fontSize: '0.8rem', padding: '6px 14px', gap: '6px' }}
+                                style={{ fontSize: '0.8rem', minHeight: '34px' }}
                               >
-                                <Check size={14} />
+                                <Check size={13} />
                                 <span>Accept Request</span>
                               </button>
                             ) : !target.allowFriendRequests ? (
-                              <span
-                                style={{
-                                  fontSize: '0.75rem',
-                                  color: 'var(--text-muted)',
-                                  padding: '6px 12px',
-                                  borderRadius: 'var(--radius-sm)',
-                                  backgroundColor: 'var(--bg-surface)',
-                                  border: '1px solid var(--border-subtle)',
-                                }}
-                              >
-                                Requests Off
-                              </span>
+                              <span className="badge badge-neutral">Requests Off</span>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => sendFriendRequest(target)}
                                 className="btn btn-primary"
-                                style={{ fontSize: '0.8rem', padding: '7px 14px', gap: '6px' }}
+                                style={{ fontSize: '0.8rem', minHeight: '34px' }}
                               >
-                                <UserPlus size={15} />
+                                <UserPlus size={14} />
                                 <span>Add Friend</span>
                               </button>
                             )}
@@ -734,7 +530,6 @@ export const FriendsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Friend Profile Modal */}
       <FriendProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
@@ -748,7 +543,6 @@ export const FriendsPage: React.FC = () => {
         }}
       />
 
-      {/* Remove Friend Confirmation Dialog */}
       <DeleteConfirmModal
         isOpen={isRemoveModalOpen}
         onClose={() => {

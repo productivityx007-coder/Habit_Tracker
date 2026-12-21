@@ -11,7 +11,7 @@ interface AddEditHabitModalProps {
 }
 
 const EMOJI_OPTIONS = ['⏰', '💧', '🏋️‍♂️', '🧘', '🌽', '🎓', '📵', '💵', '🏃', '📚', '🥑', '💻', '🌿', '💊', '✍️', '🎯', '🍎', '🚴'];
-const COLOR_OPTIONS = ['#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b', '#ef4444', '#14b8a6'];
+const COLOR_OPTIONS = ['#65D69A', '#A0E8BE', '#7CA9D6', '#F0B45B', '#A79BF2', '#EF6B73', '#4FB8A9', '#E58A9B'];
 const CATEGORY_OPTIONS: { id: HabitCategory; label: string }[] = [
   { id: 'productivity', label: 'Productivity' },
   { id: 'health', label: 'Health' },
@@ -20,6 +20,15 @@ const CATEGORY_OPTIONS: { id: HabitCategory; label: string }[] = [
   { id: 'mindfulness', label: 'Mindfulness' },
   { id: 'finance', label: 'Finance' },
   { id: 'personal', label: 'Personal' },
+];
+const WEEKDAYS = [
+  { id: 0, label: 'Sun' },
+  { id: 1, label: 'Mon' },
+  { id: 2, label: 'Tue' },
+  { id: 3, label: 'Wed' },
+  { id: 4, label: 'Thu' },
+  { id: 5, label: 'Fri' },
+  { id: 6, label: 'Sat' },
 ];
 
 export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
@@ -31,8 +40,9 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('⏰');
-  const [color, setColor] = useState('#3b82f6');
+  const [color, setColor] = useState('#65D69A');
   const [frequency, setFrequency] = useState<HabitFrequency>('daily');
+  const [customDays, setCustomDays] = useState<number[]>([1, 3, 5]);
   const [goal, setGoal] = useState<number>(30);
   const [targetType, setTargetType] = useState<'boolean' | 'numeric'>('boolean');
   const [targetCount, setTargetCount] = useState<number>(1);
@@ -52,6 +62,7 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
       setIcon(initialHabit.icon);
       setColor(initialHabit.color);
       setFrequency(initialHabit.frequency);
+      setCustomDays(initialHabit.customDays && initialHabit.customDays.length > 0 ? initialHabit.customDays : [1, 3, 5]);
       setGoal(initialHabit.goal);
       setTargetType(initialHabit.targetType);
       setTargetCount(initialHabit.targetCount || 1);
@@ -65,8 +76,9 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
       setName('');
       setDescription('');
       setIcon('⏰');
-      setColor('#3b82f6');
+      setColor('#65D69A');
       setFrequency('daily');
+      setCustomDays([1, 3, 5]);
       setGoal(30);
       setTargetType('boolean');
       setTargetCount(1);
@@ -81,6 +93,16 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
   }, [initialHabit, isOpen]);
 
   if (!isOpen) return null;
+
+  const toggleCustomDay = (dayId: number) => {
+    setCustomDays((prev) =>
+      prev.includes(dayId)
+        ? prev.length > 1
+          ? prev.filter((d) => d !== dayId)
+          : prev
+        : [...prev, dayId].sort((a, b) => a - b)
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,6 +120,7 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
         icon,
         color,
         frequency,
+        ...(frequency === 'custom' ? { customDays } : {}),
         goal: Number(goal) || 30,
         targetType,
         targetCount: targetType === 'numeric' ? Number(targetCount) || 1 : undefined,
@@ -107,7 +130,7 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
         reminderEnabled,
         reminderTime: reminderEnabled ? reminderTime : undefined,
         startDate,
-        archived: false,
+        archived: initialHabit ? initialHabit.archived : false,
       });
       onClose();
     } catch (err: any) {
@@ -119,17 +142,17 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
 
   return (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div 
-        className="modal-content animate-slide-up" 
+      <div
+        className="modal-content animate-slide-up"
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: '580px' }}
       >
         <div className="modal-header">
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800 }}>
+          <h2 style={{ fontSize: '1.05rem', fontWeight: 600 }}>
             {initialHabit ? 'Edit Habit' : 'Create New Habit'}
           </h2>
-          <button onClick={onClose} className="btn-ghost" style={{ padding: '6px' }} aria-label="Close dialog">
-            <X size={20} />
+          <button type="button" onClick={onClose} className="icon-btn" style={{ width: '32px', height: '32px' }} aria-label="Close dialog">
+            <X size={16} />
           </button>
         </div>
 
@@ -170,18 +193,24 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
             </div>
 
             {/* Icon & Color Selector */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
               <div className="form-group">
                 <label className="form-label">Icon / Emoji</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '110px', overflowY: 'auto', padding: '6px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', maxHeight: '116px', overflowY: 'auto', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-secondary)' }}>
                   {EMOJI_OPTIONS.map((e) => (
                     <button
                       key={e}
                       type="button"
                       onClick={() => setIcon(e)}
+                      aria-label={`Select icon ${e}`}
+                      aria-pressed={icon === e}
                       style={{
-                        fontSize: '1.25rem',
-                        padding: '6px',
+                        fontSize: '1.15rem',
+                        width: '34px',
+                        height: '34px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         borderRadius: '6px',
                         backgroundColor: icon === e ? 'var(--primary-light)' : 'transparent',
                         border: icon === e ? '1.5px solid var(--primary)' : '1px solid transparent',
@@ -195,25 +224,27 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
 
               <div className="form-group">
                 <label className="form-label">Theme Color</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', padding: '12px 6px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', padding: '10px 6px' }}>
                   {COLOR_OPTIONS.map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setColor(c)}
+                      aria-label={`Select color ${c}`}
+                      aria-pressed={color === c}
                       style={{
-                        width: '30px',
-                        height: '30px',
+                        width: '32px',
+                        height: '32px',
                         borderRadius: '50%',
                         backgroundColor: c,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        border: color === c ? '2.5px solid var(--text-primary)' : 'none',
+                        border: color === c ? '2.5px solid var(--text-primary)' : '1px solid var(--border-subtle)',
                         boxShadow: 'var(--shadow-sm)',
                       }}
                     >
-                      {color === c && <Check size={14} color="#fff" />}
+                      {color === c && <Check size={14} strokeWidth={2.75} color="#0D1117" />}
                     </button>
                   ))}
                 </div>
@@ -221,10 +252,11 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
             </div>
 
             {/* Category & Frequency */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
               <div className="form-group">
-                <label className="form-label">Category</label>
-                <select 
+                <label className="form-label" htmlFor="habit-category">Category</label>
+                <select
+                  id="habit-category"
                   className="form-input"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as HabitCategory)}
@@ -236,8 +268,9 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Frequency</label>
-                <select 
+                <label className="form-label" htmlFor="habit-frequency">Frequency</label>
+                <select
+                  id="habit-frequency"
                   className="form-input"
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value as HabitFrequency)}
@@ -245,15 +278,47 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
                   <option value="daily">Every Day</option>
                   <option value="weekdays">Weekdays Only (Mon-Fri)</option>
                   <option value="weekends">Weekends Only (Sat-Sun)</option>
+                  <option value="custom">Custom Days</option>
                 </select>
               </div>
             </div>
 
-            {/* Monthly Target Days Goal */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            {frequency === 'custom' && (
               <div className="form-group">
-                <label className="form-label">Monthly Goal Target (Days)</label>
+                <label className="form-label">Select Scheduled Days</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {WEEKDAYS.map((wd) => {
+                    const selected = customDays.includes(wd.id);
+                    return (
+                      <button
+                        key={wd.id}
+                        type="button"
+                        onClick={() => toggleCustomDay(wd.id)}
+                        aria-pressed={selected}
+                        style={{
+                          padding: '6px 11px',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          border: selected ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
+                          backgroundColor: selected ? 'var(--primary-light)' : 'var(--bg-secondary)',
+                          color: selected ? 'var(--primary)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {wd.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Monthly Target Days Goal */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="habit-goal">Monthly Goal Target (Days)</label>
                 <input
+                  id="habit-goal"
                   type="number"
                   min="1"
                   max="31"
@@ -264,8 +329,9 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Tracking Type</label>
+                <label className="form-label" htmlFor="habit-type">Tracking Type</label>
                 <select
+                  id="habit-type"
                   className="form-input"
                   value={targetType}
                   onChange={(e) => setTargetType(e.target.value as 'boolean' | 'numeric')}
@@ -278,10 +344,11 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
 
             {/* Counter details if numeric */}
             {targetType === 'numeric' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-secondary)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
                 <div className="form-group">
-                  <label className="form-label">Daily Target Amount</label>
+                  <label className="form-label" htmlFor="habit-target-count">Daily Target Amount</label>
                   <input
+                    id="habit-target-count"
                     type="number"
                     min="1"
                     className="form-input"
@@ -290,8 +357,9 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Unit of Measure</label>
+                  <label className="form-label" htmlFor="habit-unit">Unit of Measure</label>
                   <input
+                    id="habit-unit"
                     type="text"
                     className="form-input"
                     placeholder="liters, pages, mins"
@@ -303,12 +371,12 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
             )}
 
             {/* Reminder Setting */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '8px 0' }}>
               <div>
-                <label style={{ fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer' }} htmlFor="reminder-toggle">
+                <label style={{ fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer' }} htmlFor="reminder-toggle">
                   Enable Daily Reminder
                 </label>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Get scheduled prompts to keep your streak alive</p>
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Get scheduled prompts to keep your streak alive</p>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input
@@ -316,7 +384,7 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
                   type="checkbox"
                   checked={reminderEnabled}
                   onChange={(e) => setReminderEnabled(e.target.checked)}
-                  style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                  style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--primary)' }}
                 />
                 {reminderEnabled && (
                   <input

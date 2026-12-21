@@ -44,36 +44,37 @@ export const HabitMatrix: React.FC = () => {
 
   return (
     <div className="matrix-wrapper">
-      {/* Calendar Settings Bar (Matching Reference 1) */}
+      {/* Month & Year Control Bar */}
       <div className="calendar-bar">
         <div className="calendar-bar-title">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button 
-              onClick={prevMonth} 
-              className="btn-ghost" 
-              style={{ padding: '6px', borderRadius: '50%' }}
-              aria-label="Previous Month"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <span className="calendar-banner-text">
-              - {MONTH_NAMES[selectedMonth]} {selectedYear} -
-            </span>
-            <button 
-              onClick={nextMonth} 
-              className="btn-ghost" 
-              style={{ padding: '6px', borderRadius: '50%' }}
-              aria-label="Next Month"
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={prevMonth}
+            className="icon-btn"
+            aria-label="Previous Month"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="calendar-banner-text">
+            {MONTH_NAMES[selectedMonth]} {selectedYear}
+          </span>
+          <button
+            type="button"
+            onClick={nextMonth}
+            className="icon-btn"
+            aria-label="Next Month"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
 
         <div className="calendar-selectors">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>YEAR</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <label htmlFor="matrix-year-select" style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+              YEAR
+            </label>
             <select
+              id="matrix-year-select"
               className="custom-select"
               value={selectedYear}
               onChange={(e) => setSelectedMonth(selectedMonth, Number(e.target.value))}
@@ -84,9 +85,12 @@ export const HabitMatrix: React.FC = () => {
             </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>MONTH</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <label htmlFor="matrix-month-select" style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+              MONTH
+            </label>
             <select
+              id="matrix-month-select"
               className="custom-select"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(Number(e.target.value))}
@@ -98,9 +102,9 @@ export const HabitMatrix: React.FC = () => {
           </div>
 
           <button
+            type="button"
             onClick={jumpToToday}
             className="btn btn-secondary"
-            style={{ fontSize: '0.8rem', padding: '6px 12px', gap: '6px' }}
             title="Jump to today's date"
           >
             <Calendar size={14} color="var(--primary)" />
@@ -109,16 +113,18 @@ export const HabitMatrix: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Habit Matrix Table (Modernized Reference 2) */}
+      {/* Main Habit Matrix Table */}
       <div className="matrix-container" ref={matrixContainerRef}>
         <table className="matrix-table">
           <thead>
             {/* Row 1: Week group labels */}
             <tr>
-              <th className="matrix-habit-col" style={{ zIndex: 20 }}>
+              <th className="matrix-habit-col" style={{ zIndex: 20, fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.05em' }}>
                 DAILY HABITS
               </th>
-              <th className="matrix-goal-col">GOALS</th>
+              <th className="matrix-goal-col" style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.05em' }}>
+                GOAL
+              </th>
               {monthOverview.weeks.map((week) => (
                 <th
                   key={week.weekNumber}
@@ -128,40 +134,39 @@ export const HabitMatrix: React.FC = () => {
                   {week.label}
                 </th>
               ))}
-              <th colSpan={4} style={{ backgroundColor: 'var(--bg-secondary)', fontWeight: 700, fontSize: '0.8rem' }}>
+              <th colSpan={4} style={{ backgroundColor: 'var(--bg-secondary)', fontWeight: 600, fontSize: '0.72rem', color: 'var(--text-secondary)', letterSpacing: '0.05em' }}>
                 OVERALL PROGRESS
               </th>
             </tr>
 
-            {/* Row 2: Day headers (Weekday and day number) */}
+            {/* Row 2: Day headers */}
             <tr>
-              <th className="matrix-habit-col" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                {activeHabits.length} Habits Tracked
+              <th className="matrix-habit-col" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                {activeHabits.length} {activeHabits.length === 1 ? 'Habit' : 'Habits'} tracked
               </th>
-              <th className="matrix-goal-col" style={{ fontSize: '0.75rem' }}>Days</th>
+              <th className="matrix-goal-col" style={{ fontSize: '0.7rem' }}>Days</th>
               {monthOverview.allDays.map((day) => (
                 <th
                   key={day.date}
                   className={`matrix-header-day ${day.isToday ? 'is-today' : ''}`}
-                  style={{ minWidth: '38px', padding: '6px 2px' }}
+                  style={{ minWidth: '36px', padding: '6px 2px' }}
                 >
-                  <div style={{ fontSize: '0.7rem' }}>{day.weekday}</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>{day.dayNumber}</div>
+                  <div style={{ fontSize: '0.65rem', fontWeight: 500 }}>{day.weekday}</div>
+                  <div className="tabular-nums" style={{ fontSize: '0.8rem', fontWeight: 600 }}>{day.dayNumber}</div>
                 </th>
               ))}
-              {/* Overall Progress Subheaders */}
-              <th style={{ width: '48px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>DONE</th>
-              <th style={{ width: '48px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>LEFT</th>
-              <th style={{ width: '54px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>%</th>
-              <th style={{ minWidth: '110px', fontSize: '0.7rem', color: 'var(--text-muted)', textAlign: 'left' }}>PROGRESS</th>
+              <th style={{ width: '48px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.04em' }}>DONE</th>
+              <th style={{ width: '48px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.04em' }}>LEFT</th>
+              <th style={{ width: '54px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.04em' }}>RATE</th>
+              <th style={{ minWidth: '110px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.04em', textAlign: 'left', paddingLeft: '12px' }}>PROGRESS</th>
             </tr>
           </thead>
 
           <tbody>
             {activeHabits.length === 0 ? (
               <tr>
-                <td colSpan={monthOverview.allDays.length + 6} style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No active habits found. Click "New Habit" to get started!
+                <td colSpan={monthOverview.allDays.length + 6} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No active habits found. Click &ldquo;New Habit&rdquo; to get started.
                 </td>
               </tr>
             ) : (
@@ -176,17 +181,19 @@ export const HabitMatrix: React.FC = () => {
                 };
 
                 return (
-                  <tr key={habit.id}>
+                  <tr key={habit.id} className="matrix-habit-row">
                     {/* Sticky Habit Header */}
                     <td className="matrix-habit-col">
                       <div className="matrix-habit-title" title={habit.name}>
-                        <span style={{ fontSize: '1.2rem' }}>{habit.icon}</span>
-                        <span style={{ fontWeight: 600 }}>{habit.name}</span>
+                        <span style={{ fontSize: '1.05rem', flexShrink: 0 }}>{habit.icon}</span>
+                        <span style={{ fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {habit.name}
+                        </span>
                       </div>
                     </td>
 
                     {/* Goal Days */}
-                    <td className="matrix-goal-col">{habit.goal}</td>
+                    <td className="matrix-goal-col tabular-nums">{habit.goal}</td>
 
                     {/* Checkbox for each day */}
                     {monthOverview.allDays.map((day) => {
@@ -195,12 +202,12 @@ export const HabitMatrix: React.FC = () => {
                       const isScheduled = isHabitScheduledOnDate(habit, day.date);
 
                       return (
-                        <td 
-                          key={day.date} 
+                        <td
+                          key={day.date}
                           className={day.isToday ? 'matrix-cell-today' : ''}
-                          style={{ 
-                            padding: '4px 2px',
-                            backgroundColor: day.isToday ? 'rgba(99, 102, 241, 0.08)' : undefined,
+                          style={{
+                            padding: '5px 3px',
+                            backgroundColor: day.isToday ? 'rgba(101, 214, 154, 0.05)' : undefined,
                           }}
                         >
                           {habit.targetType === 'numeric' ? (
@@ -212,21 +219,14 @@ export const HabitMatrix: React.FC = () => {
                                 const nextDelta = current >= max ? -current : 1;
                                 updateHabitNumericValue(habit.id, day.date, nextDelta);
                               }}
-                              className={`matrix-check-btn ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''}`}
+                              className={`matrix-check-btn tabular-nums ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''}`}
                               style={{
-                                width: '32px',
-                                height: '28px',
-                                fontSize: '0.7rem',
-                                fontWeight: 700,
-                                backgroundColor: isCompleted ? habit.color : undefined,
-                                borderColor: isCompleted
-                                  ? habit.color
-                                  : day.isToday
-                                  ? 'var(--primary)'
-                                  : undefined,
-                                boxShadow: (day.isToday && !isCompleted)
-                                  ? '0 0 0 1.5px var(--primary)'
-                                  : undefined,
+                                width: '30px',
+                                height: '26px',
+                                fontSize: '0.68rem',
+                                fontWeight: 600,
+                                fontFamily: 'var(--font-mono)',
+                                borderColor: !isCompleted && day.isToday ? 'var(--primary)' : undefined,
                               }}
                               title={`${habit.name} on ${day.date}: ${record?.value || 0}/${habit.targetCount || 1} ${habit.unit || ''}`}
                             >
@@ -238,19 +238,11 @@ export const HabitMatrix: React.FC = () => {
                               onClick={() => toggleHabitCompletion(habit.id, day.date)}
                               className={`matrix-check-btn ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''}`}
                               style={{
-                                backgroundColor: isCompleted ? habit.color : undefined,
-                                borderColor: isCompleted
-                                  ? habit.color
-                                  : day.isToday
-                                  ? 'var(--primary)'
-                                  : undefined,
-                                boxShadow: (day.isToday && !isCompleted)
-                                  ? '0 0 0 1.5px var(--primary)'
-                                  : undefined,
+                                borderColor: !isCompleted && day.isToday ? 'var(--primary)' : undefined,
                               }}
                               aria-label={`Toggle ${habit.name} on ${day.date}`}
                             >
-                              {isCompleted && <Check size={16} strokeWidth={3} color="#fff" />}
+                              {isCompleted && <Check size={14} strokeWidth={2.75} />}
                             </button>
                           )}
                         </td>
@@ -258,24 +250,22 @@ export const HabitMatrix: React.FC = () => {
                     })}
 
                     {/* Overall Progress for Habit */}
-                    <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                    <td className="tabular-nums" style={{ fontWeight: 600, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                       {stats.completedCount}
                     </td>
-                    <td style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                    <td className="tabular-nums" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                       {stats.leftCount}
                     </td>
-                    <td style={{ fontWeight: 700, color: 'var(--primary)', fontFamily: 'var(--font-mono)' }}>
+                    <td className="tabular-nums" style={{ fontWeight: 600, color: stats.percentage >= 80 ? 'var(--primary)' : 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                       {stats.percentage}%
                     </td>
                     <td style={{ textAlign: 'left', padding: '6px 12px' }}>
-                      <div style={{ width: '100%', height: '10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '999px', overflow: 'hidden' }}>
+                      <div className="progress-track" style={{ height: '6px' }}>
                         <div
+                          className="progress-fill"
                           style={{
                             width: `${Math.min(100, stats.percentage)}%`,
-                            height: '100%',
-                            backgroundColor: habit.color || 'var(--primary)',
-                            borderRadius: '999px',
-                            transition: 'width 0.3s ease',
+                            backgroundColor: 'var(--primary)',
                           }}
                         />
                       </div>
@@ -285,9 +275,9 @@ export const HabitMatrix: React.FC = () => {
               })
             )}
 
-            {/* Matrix Summary Footer: GLOBAL PROGRESS (Directly from Reference 1) */}
-            <tr style={{ backgroundColor: 'var(--bg-secondary)' }}>
-              <td className="matrix-habit-col" style={{ fontWeight: 800, letterSpacing: '0.04em' }}>
+            {/* Matrix Summary Footer: GLOBAL PROGRESS */}
+            <tr style={{ backgroundColor: 'var(--bg-sidebar)' }}>
+              <td className="matrix-habit-col" style={{ fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.05em', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-sidebar)' }}>
                 GLOBAL PROGRESS
               </td>
               <td className="matrix-goal-col">—</td>
@@ -301,82 +291,83 @@ export const HabitMatrix: React.FC = () => {
                   </div>
                 </td>
               ))}
-              <td colSpan={4} style={{ textAlign: 'center', fontWeight: 700, color: 'var(--text-muted)' }}>
+              <td colSpan={4} style={{ textAlign: 'center', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                 DAILY VOLUME
               </td>
             </tr>
 
             {/* Row: COMPLETED Count per day */}
             <tr>
-              <td className="matrix-habit-col" style={{ fontWeight: 700, color: 'var(--success-text)' }}>
+              <td className="matrix-habit-col" style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--primary)' }}>
                 COMPLETED
               </td>
-              <td className="matrix-goal-col">{monthOverview.totalCompleted}</td>
+              <td className="matrix-goal-col tabular-nums" style={{ color: 'var(--text-primary)' }}>{monthOverview.totalCompleted}</td>
               {monthOverview.allDays.map((day) => (
-                <td key={day.date} style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+                <td key={day.date} className="tabular-nums" style={{ fontWeight: 600, fontFamily: 'var(--font-mono)', fontSize: '0.76rem', color: day.completedCount > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                   {day.completedCount}
                 </td>
               ))}
-              <td colSpan={4} style={{ textAlign: 'left', paddingLeft: '12px', fontWeight: 700, color: 'var(--success-text)' }}>
+              <td colSpan={4} className="tabular-nums" style={{ textAlign: 'left', paddingLeft: '12px', fontWeight: 600, fontSize: '0.78rem', color: 'var(--primary)' }}>
                 Total Done: {monthOverview.totalCompleted}
               </td>
             </tr>
 
             {/* Row: GOAL Count per day */}
             <tr>
-              <td className="matrix-habit-col" style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <td className="matrix-habit-col" style={{ fontWeight: 500, fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                 GOAL
               </td>
-              <td className="matrix-goal-col">{monthOverview.totalGoal}</td>
+              <td className="matrix-goal-col tabular-nums">{monthOverview.totalGoal}</td>
               {monthOverview.allDays.map((day) => (
-                <td key={day.date} style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+                <td key={day.date} className="tabular-nums" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}>
                   {day.goalCount}
                 </td>
               ))}
-              <td colSpan={4} style={{ textAlign: 'left', paddingLeft: '12px', color: 'var(--text-muted)' }}>
+              <td colSpan={4} className="tabular-nums" style={{ textAlign: 'left', paddingLeft: '12px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Total Goal: {monthOverview.totalGoal}
               </td>
             </tr>
 
             {/* Row: LEFT Count per day */}
             <tr>
-              <td className="matrix-habit-col" style={{ fontWeight: 600, color: 'var(--text-muted)' }}>
+              <td className="matrix-habit-col" style={{ fontWeight: 500, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 LEFT
               </td>
-              <td className="matrix-goal-col">{monthOverview.totalLeft}</td>
+              <td className="matrix-goal-col tabular-nums">{monthOverview.totalLeft}</td>
               {monthOverview.allDays.map((day) => (
-                <td key={day.date} style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+                <td key={day.date} className="tabular-nums" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}>
                   {day.leftCount}
                 </td>
               ))}
-              <td colSpan={4} style={{ textAlign: 'left', paddingLeft: '12px', color: 'var(--text-muted)' }}>
+              <td colSpan={4} className="tabular-nums" style={{ textAlign: 'left', paddingLeft: '12px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Remaining: {monthOverview.totalLeft}
               </td>
             </tr>
 
             {/* Row: WEEKLY PROGRESS Summary */}
-            <tr style={{ backgroundColor: 'var(--primary-light)' }}>
-              <td className="matrix-habit-col" style={{ fontWeight: 800, color: 'var(--primary)' }}>
+            <tr style={{ backgroundColor: 'rgba(101, 214, 154, 0.06)' }}>
+              <td className="matrix-habit-col" style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--primary)', backgroundColor: 'var(--bg-surface)' }}>
                 WEEKLY PROGRESS
               </td>
-              <td className="matrix-goal-col" style={{ color: 'var(--primary)', fontWeight: 800 }}>
+              <td className="matrix-goal-col tabular-nums" style={{ color: 'var(--primary)', fontWeight: 600 }}>
                 {monthOverview.monthlyPercentage}%
               </td>
               {monthOverview.weeks.map((week) => (
                 <td
                   key={week.weekNumber}
                   colSpan={week.days.length}
-                  style={{ textAlign: 'center', padding: '8px 4px', color: 'var(--primary)', fontWeight: 700 }}
+                  className="tabular-nums"
+                  style={{ textAlign: 'center', padding: '8px 4px', color: 'var(--text-primary)', fontWeight: 600 }}
                 >
-                  <div style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)' }}>
+                  <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
                     {week.completed}/{week.totalGoal}
                   </div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800 }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--primary)' }}>
                     {week.percentage}%
                   </div>
                 </td>
               ))}
-              <td colSpan={4} style={{ textAlign: 'center', fontWeight: 800, color: 'var(--primary)' }}>
+              <td colSpan={4} className="tabular-nums" style={{ textAlign: 'center', fontWeight: 600, fontSize: '0.8rem', color: 'var(--primary)' }}>
                 Monthly Rate: {monthOverview.monthlyPercentage}%
               </td>
             </tr>

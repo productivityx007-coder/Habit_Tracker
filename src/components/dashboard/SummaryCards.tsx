@@ -11,69 +11,103 @@ export const SummaryCards: React.FC = () => {
     0
   );
 
+  const activeCount = habits.filter((h) => !h.archived).length;
+
   return (
     <div className="stats-grid">
       {/* Today's Completion */}
       <div className="stat-card">
-        <div className="stat-icon-wrapper" style={{ backgroundColor: 'rgba(79, 70, 229, 0.12)', color: 'var(--primary)' }}>
-          <CheckCircle2 size={24} />
+        <div className="stat-card-top">
+          <span className="stat-label">Today&apos;s Progress</span>
+          <div className="stat-icon-wrapper" style={{ color: 'var(--primary)' }}>
+            <CheckCircle2 size={16} />
+          </div>
         </div>
         <div className="stat-content">
-          <span className="stat-label">Today's Progress</span>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+          <div className="stat-value-row">
             <span className="stat-value">{todayStats.percentage}%</span>
-            <span className="stat-subtext">({todayStats.completedToday}/{todayStats.totalScheduled})</span>
+            <span className="stat-subtext tabular-nums">
+              {todayStats.completedToday}/{todayStats.totalScheduled}
+            </span>
           </div>
           <span className="stat-subtext">
             {todayStats.remaining === 0 && todayStats.totalScheduled > 0
-              ? 'All habits done today! 🚀'
-              : `${todayStats.remaining} habits left today`}
+              ? 'All scheduled habits complete'
+              : `${todayStats.remaining} remaining today`}
           </span>
+        </div>
+        <div className="progress-track" style={{ marginTop: '2px' }}>
+          <div
+            className="progress-fill"
+            style={{
+              width: `${Math.min(100, todayStats.percentage)}%`,
+              backgroundColor: 'var(--primary)',
+            }}
+          />
         </div>
       </div>
 
       {/* Monthly Rate */}
       <div className="stat-card">
-        <div className="stat-icon-wrapper" style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', color: 'var(--accent-emerald)' }}>
-          <TrendingUp size={24} />
+        <div className="stat-card-top">
+          <span className="stat-label">Monthly Rate</span>
+          <div className="stat-icon-wrapper" style={{ color: 'var(--primary-mint)' }}>
+            <TrendingUp size={16} />
+          </div>
         </div>
         <div className="stat-content">
-          <span className="stat-label">Monthly Rate</span>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+          <div className="stat-value-row">
             <span className="stat-value">{monthOverview.monthlyPercentage}%</span>
-            <span className="stat-subtext">({monthOverview.totalCompleted}/{monthOverview.totalGoal})</span>
+            <span className="stat-subtext tabular-nums">
+              {monthOverview.totalCompleted}/{monthOverview.totalGoal}
+            </span>
           </div>
-          <span className="stat-subtext">For {monthOverview.monthName}</span>
+          <span className="stat-subtext">{monthOverview.monthName} aggregate</span>
+        </div>
+        <div className="progress-track" style={{ marginTop: '2px' }}>
+          <div
+            className="progress-fill"
+            style={{
+              width: `${Math.min(100, monthOverview.monthlyPercentage)}%`,
+              backgroundColor: 'var(--primary-mint)',
+            }}
+          />
         </div>
       </div>
 
       {/* Best Streak */}
       <div className="stat-card">
-        <div className="stat-icon-wrapper" style={{ backgroundColor: 'rgba(245, 158, 11, 0.12)', color: 'var(--accent-amber)' }}>
-          <Flame size={24} />
+        <div className="stat-card-top">
+          <span className="stat-label">Top Current Streak</span>
+          <div className="stat-icon-wrapper" style={{ color: 'var(--accent-amber)' }}>
+            <Flame size={16} />
+          </div>
         </div>
         <div className="stat-content">
-          <span className="stat-label">Current Top Streak</span>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+          <div className="stat-value-row">
             <span className="stat-value">{highestStreak}</span>
             <span className="stat-subtext">days</span>
           </div>
-          <span className="stat-subtext">Keep the momentum going!</span>
+          <span className="stat-subtext">
+            {highestStreak > 0 ? 'Active daily momentum' : 'Complete a habit to start'}
+          </span>
         </div>
       </div>
 
       {/* Active Habits */}
       <div className="stat-card">
-        <div className="stat-icon-wrapper" style={{ backgroundColor: 'rgba(139, 92, 246, 0.12)', color: 'var(--accent-purple)' }}>
-          <Calendar size={24} />
+        <div className="stat-card-top">
+          <span className="stat-label">Active Habits</span>
+          <div className="stat-icon-wrapper" style={{ color: 'var(--text-secondary)' }}>
+            <Calendar size={16} />
+          </div>
         </div>
         <div className="stat-content">
-          <span className="stat-label">Active Habits</span>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-            <span className="stat-value">{habits.filter((h) => !h.archived).length}</span>
-            <span className="stat-subtext">habits</span>
+          <div className="stat-value-row">
+            <span className="stat-value">{activeCount}</span>
+            <span className="stat-subtext">{activeCount === 1 ? 'habit' : 'habits'}</span>
           </div>
-          <span className="stat-subtext">Configured for your routine</span>
+          <span className="stat-subtext">Tracked in your routine</span>
         </div>
       </div>
     </div>

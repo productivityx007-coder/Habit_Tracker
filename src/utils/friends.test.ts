@@ -266,4 +266,17 @@ describe('Friends System & Social Privacy Engine', () => {
     expect(charlieProfile).toBeDefined();
     expect(charlieProfile?.stats).toBeUndefined(); // Progress stats hidden
   });
+
+  it('populates default demo friend profiles so View Profile never returns null', async () => {
+    safeStorage.clear();
+    friendsService.initDemoStorage();
+
+    const marcusProfile = await friendsService.getFriendViewProfile('demo_user_marcus');
+    expect(marcusProfile).not.toBeNull();
+    expect(marcusProfile?.displayName).toBe('Marcus Chen');
+
+    const elenaProfile = await friendsService.getFriendViewProfile('demo_user_elena');
+    expect(elenaProfile).not.toBeNull();
+    expect(elenaProfile?.displayName).toBe('Elena Rostova');
+  });
 });

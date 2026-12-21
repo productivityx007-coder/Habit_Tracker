@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 interface DeleteConfirmModalProps {
@@ -23,10 +23,24 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   cancelLabel = 'Cancel',
   warningText = 'This action cannot be undone. Historical tracking data will be removed.',
 }) => {
+  const [isConfirming, setIsConfirming] = useState(false);
+
   if (!isOpen) return null;
 
+  const handleConfirm = async () => {
+    try {
+      setIsConfirming(true);
+      await onConfirm();
+      onClose();
+    } catch (err) {
+      console.error('Confirmation action failed:', err);
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
   return (
-    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
+    <div className="modal-overlay" onClick={isConfirming ? undefined : onClose} role="dialog" aria-modal="true">
       <div
         className="modal-content animate-slide-up"
         onClick={(e) => e.stopPropagation()}
@@ -34,11 +48,18 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-rose)' }}>
-            <AlertTriangle size={22} />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>{title}</h3>
+            <AlertTriangle size={18} />
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{title}</h3>
           </div>
-          <button onClick={onClose} className="btn-ghost" style={{ padding: '6px' }} aria-label="Cancel">
-            <X size={18} />
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isConfirming}
+            className="icon-btn"
+            style={{ width: '32px', height: '32px' }}
+            aria-label="Cancel"
+          >
+            <X size={16} />
           </button>
         </div>
 
@@ -54,17 +75,16 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
         </div>
 
         <div className="modal-footer">
-          <button onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={onClose} disabled={isConfirming} className="btn btn-secondary">
             {cancelLabel}
           </button>
           <button
-            onClick={() => {
-              onConfirm();
-              onClose();
-            }}
+            type="button"
+            onClick={handleConfirm}
+            disabled={isConfirming}
             className="btn btn-danger"
           >
-            {confirmLabel}
+            {isConfirming ? 'Processing...' : confirmLabel}
           </button>
         </div>
       </div>

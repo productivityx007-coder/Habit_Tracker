@@ -1,21 +1,23 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Compass } from 'lucide-react';
+import { EmptyState } from '../components/common/EmptyState';
 
 export const NotFoundPage: React.FC = () => {
   return (
-    <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '24px' }}>
-      <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px' }}>
-        <Compass size={32} />
+    <div style={{ minHeight: '75vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+      <div style={{ width: '100%', maxWidth: '440px' }}>
+        <EmptyState
+          icon={<Compass size={22} />}
+          title="404 — Page not found"
+          description="The page you are looking for doesn't exist or has moved."
+          action={
+            <Link to="/dashboard" className="btn btn-primary">
+              Return to Dashboard
+            </Link>
+          }
+        />
       </div>
-      <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '8px' }}>404</h1>
-      <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '12px' }}>Page Not Found</h2>
-      <p style={{ color: 'var(--text-muted)', maxWidth: '400px', marginBottom: '24px' }}>
-        The page you are looking for doesn't exist or has moved. Let's get you back on track.
-      </p>
-      <Link to="/dashboard" className="btn btn-primary">
-        Return to Dashboard
-      </Link>
     </div>
   );
 };

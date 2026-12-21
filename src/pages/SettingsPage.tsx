@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Sun, 
-  Moon, 
-  Laptop, 
-  Download, 
-  FileSpreadsheet, 
-  Trash2, 
+import {
+  Sun,
+  Moon,
+  Laptop,
+  Download,
+  FileSpreadsheet,
+  Trash2,
   RotateCcw,
   Sparkles,
   Cloud,
@@ -20,7 +20,7 @@ import {
   Globe,
   Camera,
   Check,
-  Save
+  Save,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHabits } from '../context/HabitContext';
@@ -28,6 +28,7 @@ import { exportService } from '../services/exportService';
 import { useToast } from '../components/common/Toast';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { DeleteConfirmModal } from '../components/habits/DeleteConfirmModal';
+import { PageHeader } from '../components/common/PageHeader';
 import { compressImageFile, AVATAR_PRESETS } from '../utils/imageUtils';
 import type { ProfileVisibility, UserPrivacySettings } from '../types/habit';
 import { DEFAULT_PRIVACY_SETTINGS } from '../types/habit';
@@ -38,24 +39,21 @@ export const SettingsPage: React.FC = () => {
   const toast = useToast();
 
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => {
-    return (localStorage.getItem('habitflow_theme') as any) || 'system';
+    return (localStorage.getItem('habitflow_theme') as any) || 'dark';
   });
 
-  // Profile Customization State
   const [displayNameInput, setDisplayNameInput] = useState<string>('');
   const [isSavingName, setIsSavingName] = useState<boolean>(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState<boolean>(false);
   const [showPresetPicker, setShowPresetPicker] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Privacy Settings State (initialized from user.privacy or default private)
   const [privacyDraft, setPrivacyDraft] = useState<UserPrivacySettings>(() => ({
     ...DEFAULT_PRIVACY_SETTINGS,
     ...(user?.privacy || {}),
   }));
   const [isSavingPrivacy, setIsSavingPrivacy] = useState<boolean>(false);
 
-  // Sync user values on initial load or user change
   useEffect(() => {
     if (user) {
       setDisplayNameInput(user.displayName || '');
@@ -69,6 +67,14 @@ export const SettingsPage: React.FC = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
+  useEffect(() => {
+    const handleThemeSync = () => {
+      setTheme((localStorage.getItem('habitflow_theme') as any) || 'dark');
+    };
+    window.addEventListener('habitflow-theme-change', handleThemeSync);
+    return () => window.removeEventListener('habitflow-theme-change', handleThemeSync);
+  }, []);
+
   const handleThemeChange = (newTheme: 'light' | 'dark' | 'system') => {
     setTheme(newTheme);
     localStorage.setItem('habitflow_theme', newTheme);
@@ -79,6 +85,7 @@ export const SettingsPage: React.FC = () => {
     } else {
       document.documentElement.setAttribute('data-theme', newTheme);
     }
+    window.dispatchEvent(new CustomEvent('habitflow-theme-change', { detail: newTheme }));
     toast.success(`Theme updated to ${newTheme} mode`);
   };
 
@@ -92,7 +99,6 @@ export const SettingsPage: React.FC = () => {
     toast.success('Completion history exported to CSV!');
   };
 
-  // Profile Handlers
   const handleSaveDisplayName = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = displayNameInput.trim();
@@ -130,7 +136,6 @@ export const SettingsPage: React.FC = () => {
       toast.error(err.message || 'Failed to process image file.');
     } finally {
       setIsUploadingPhoto(false);
-      // Reset input value so user can re-select the same file if needed
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -166,7 +171,6 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  // Privacy Handlers
   const handleUpdatePrivacyVisibility = (visibility: ProfileVisibility) => {
     setPrivacyDraft((prev) => ({
       ...prev,
@@ -193,70 +197,46 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  // Determine current avatar source for badge indicator
   const hasCustomPhoto = Boolean(user?.customPhotoURL);
   const hasGooglePhoto = Boolean(!hasCustomPhoto && user?.googlePhotoURL);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '840px' }}>
-      <div>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
-          Preferences & Settings
-        </h1>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-          Manage your personal profile, privacy visibility, visual appearance, and data exports.
-        </p>
-      </div>
-
-      {/* FEATURE 1 — Account Profile & Customization Card */}
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">Profile Customization</h2>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Customize your public persona, display name, and avatar
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '860px' }}>
+      <PageHeader
+        title="Settings"
+        description="Manage your profile, privacy controls, appearance, and backups."
+        actions={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className={`badge ${isFirebaseMode ? 'badge-emerald' : 'badge-neutral'}`}>
+              {isFirebaseMode ? <Cloud size={13} /> : <HardDrive size={13} />}
+              <span>{isFirebaseMode ? 'Firebase Cloud' : 'Local Demo'}</span>
             </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '0.75rem',
-                padding: '4px 10px',
-                borderRadius: '999px',
-                backgroundColor: isFirebaseMode ? 'var(--success-bg)' : 'var(--bg-secondary)',
-                color: isFirebaseMode ? 'var(--success-text)' : 'var(--text-muted)',
-                fontWeight: 700,
-              }}
-            >
-              {isFirebaseMode ? <Cloud size={14} /> : <HardDrive size={14} />}
-              <span>{isFirebaseMode ? 'Firebase Cloud Connected' : 'Local Demo Mode'}</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="btn btn-secondary"
-              style={{ fontSize: '0.8rem', padding: '6px 12px', gap: '6px' }}
-            >
+            <button type="button" onClick={() => logout()} className="btn btn-secondary">
               <LogOut size={14} />
               <span>Log Out</span>
             </button>
           </div>
+        }
+      />
+
+      {/* Profile Customization Card */}
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Profile</h2>
+            <span className="card-subtitle">Display name, avatar, and account details</span>
+          </div>
         </div>
 
-        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Top Section: Avatar Preview & Actions */}
+        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
           <div
             style={{
               display: 'flex',
               alignItems: 'flex-start',
-              gap: '20px',
+              gap: '18px',
               flexWrap: 'wrap',
-              paddingBottom: '20px',
-              borderBottom: '1px solid var(--border-subtle)',
+              paddingBottom: '18px',
+              borderBottom: '1px solid var(--border-divider)',
             }}
           >
             <div style={{ position: 'relative' }}>
@@ -264,64 +244,44 @@ export const SettingsPage: React.FC = () => {
                 photoURL={user?.photoURL}
                 displayName={user?.displayName}
                 style={{
-                  width: '80px',
-                  height: '80px',
+                  width: '72px',
+                  height: '72px',
                   borderRadius: '50%',
-                  border: '3px solid var(--primary-light)',
-                  boxShadow: 'var(--shadow-md)',
+                  border: '1px solid var(--border-strong)',
                   objectFit: 'cover',
                 }}
               />
               <span
                 style={{
                   position: 'absolute',
-                  bottom: '2px',
-                  right: '2px',
-                  backgroundColor: 'var(--bg-surface)',
-                  padding: '4px',
+                  bottom: 0,
+                  right: 0,
+                  backgroundColor: 'var(--bg-secondary)',
+                  padding: '5px',
                   borderRadius: '50%',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-strong)',
                   display: 'flex',
-                  color: 'var(--primary)',
+                  color: 'var(--text-secondary)',
                 }}
                 title="Profile Photo"
               >
-                <Camera size={14} />
+                <Camera size={12} />
               </span>
             </div>
 
-            <div style={{ flex: 1, minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ flex: 1, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800 }}>{user?.displayName || 'Habit Explorer'}</h3>
-                  <span
-                    style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                      backgroundColor: hasCustomPhoto
-                        ? 'var(--primary-light)'
-                        : hasGooglePhoto
-                        ? 'rgba(59, 130, 246, 0.15)'
-                        : 'var(--bg-secondary)',
-                      color: hasCustomPhoto
-                        ? 'var(--primary)'
-                        : hasGooglePhoto
-                        ? 'var(--accent-cyan)'
-                        : 'var(--text-muted)',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    {hasCustomPhoto ? 'Custom Picture' : hasGooglePhoto ? 'Google Account Photo' : 'Default Initials'}
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>{user?.displayName || 'Habit Explorer'}</h3>
+                  <span className={`badge ${hasCustomPhoto ? 'badge-emerald' : hasGooglePhoto ? 'badge-info' : 'badge-neutral'}`}>
+                    {hasCustomPhoto ? 'Custom Picture' : hasGooglePhoto ? 'Google Photo' : 'Initials'}
                   </span>
                 </div>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Upload a custom photo, pick an avatar preset, or keep your linked Google account photo.
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  Upload an image, choose a preset avatar, or use your Google account photo.
                 </p>
               </div>
 
-              {/* Avatar Action Buttons */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <input
                   type="file"
@@ -336,7 +296,6 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingPhoto}
                   className="btn btn-secondary"
-                  style={{ fontSize: '0.8rem', padding: '7px 12px', gap: '6px' }}
                 >
                   <Upload size={14} />
                   <span>{isUploadingPhoto ? 'Processing...' : 'Upload Photo'}</span>
@@ -346,7 +305,6 @@ export const SettingsPage: React.FC = () => {
                   type="button"
                   onClick={() => setShowPresetPicker(!showPresetPicker)}
                   className="btn btn-secondary"
-                  style={{ fontSize: '0.8rem', padding: '7px 12px', gap: '6px' }}
                 >
                   <Sparkles size={14} />
                   <span>{showPresetPicker ? 'Close Presets' : 'Choose Preset'}</span>
@@ -358,30 +316,29 @@ export const SettingsPage: React.FC = () => {
                     onClick={handleRemoveCustomPhoto}
                     disabled={isUploadingPhoto}
                     className="btn btn-ghost"
-                    style={{ fontSize: '0.8rem', padding: '7px 12px', gap: '6px', color: 'var(--accent-rose)' }}
+                    style={{ color: 'var(--error-text)' }}
                     title="Remove custom photo and revert to Google profile photo"
                   >
                     <RotateCcw size={14} />
-                    <span>Remove Custom Photo</span>
+                    <span>Remove</span>
                   </button>
                 )}
               </div>
 
-              {/* Curated Presets Drawer */}
               {showPresetPicker && (
                 <div
                   style={{
-                    marginTop: '8px',
-                    padding: '14px',
+                    marginTop: '4px',
+                    padding: '12px',
                     borderRadius: 'var(--radius-md)',
                     backgroundColor: 'var(--bg-secondary)',
                     border: '1px solid var(--border-subtle)',
                   }}
                 >
-                  <p style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '10px' }}>
-                    Select a Preset Avatar:
+                  <p style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>
+                    Preset Avatars
                   </p>
-                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                     {AVATAR_PRESETS.map((preset) => (
                       <button
                         key={preset.id}
@@ -389,12 +346,10 @@ export const SettingsPage: React.FC = () => {
                         onClick={() => handleSelectPreset(preset.url)}
                         title={preset.name}
                         style={{
-                          background: 'none',
                           border: user?.customPhotoURL === preset.url ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
                           borderRadius: '50%',
                           padding: '2px',
                           cursor: 'pointer',
-                          transition: 'transform 0.15s ease',
                           display: 'flex',
                           backgroundColor: 'var(--bg-surface)',
                         }}
@@ -402,7 +357,7 @@ export const SettingsPage: React.FC = () => {
                         <img
                           src={preset.url}
                           alt={preset.name}
-                          style={{ width: '42px', height: '42px', borderRadius: '50%' }}
+                          style={{ width: '38px', height: '38px', borderRadius: '50%' }}
                         />
                       </button>
                     ))}
@@ -412,10 +367,8 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Bottom Section: Form for Display Name & Read-only Google Email */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '18px' }}>
-            {/* Display Name Input */}
-            <form onSubmit={handleSaveDisplayName} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+            <form onSubmit={handleSaveDisplayName} style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
               <label htmlFor="user-display-name" className="form-label">
                 Display Name
               </label>
@@ -434,33 +387,23 @@ export const SettingsPage: React.FC = () => {
                   type="submit"
                   disabled={isSavingName || displayNameInput.trim() === (user?.displayName || '')}
                   className="btn btn-primary"
-                  style={{ fontSize: '0.85rem', padding: '0 16px', gap: '6px' }}
                 >
                   <Save size={14} />
                   <span>{isSavingName ? 'Saving...' : 'Save'}</span>
                 </button>
               </div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Visible to friends and on leaderboard if enabled. Maximum 40 characters.
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                Shown to friends if social discovery is enabled. Max 40 chars.
               </span>
             </form>
 
-            {/* Read-only Google Account Email */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <label htmlFor="user-email-readonly" className="form-label">
                   Account Email
                 </label>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    fontSize: '0.72rem',
-                    color: 'var(--text-muted)',
-                  }}
-                >
-                  <Lock size={12} />
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  <Lock size={11} />
                   <span>Read-only</span>
                 </span>
               </div>
@@ -474,453 +417,264 @@ export const SettingsPage: React.FC = () => {
                   disabled
                   style={{
                     width: '100%',
-                    backgroundColor: 'var(--bg-secondary)',
-                    opacity: 0.8,
+                    opacity: 0.72,
                     cursor: 'not-allowed',
-                    paddingRight: '36px',
+                    paddingRight: '34px',
                   }}
                 />
                 <Lock
-                  size={15}
+                  size={14}
                   style={{
                     position: 'absolute',
-                    right: '12px',
+                    right: '11px',
                     top: '50%',
                     transform: 'translateY(-50%)',
                     color: 'var(--text-muted)',
                   }}
                 />
               </div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                 {user?.isGuest
-                  ? 'Local guest account email cannot be changed.'
-                  : 'Authenticated with Google. Email changes must be made via Google Account.'}
+                  ? 'Demo guest email cannot be changed.'
+                  : 'Managed by your connected Google account.'}
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* FEATURE 2 — Privacy & Social Settings Card */}
+      {/* Privacy & Social Settings Card */}
       <div className="card">
         <div className="card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                color: 'var(--accent-emerald)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ShieldCheck size={18} />
-            </div>
+            <ShieldCheck size={17} color="var(--primary)" />
             <div>
-              <h2 className="card-title">Privacy & Social Settings</h2>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Control your visibility, social discovery, and leaderboard participation
-              </span>
+              <h2 className="card-title">Privacy &amp; Social</h2>
+              <span className="card-subtitle">Control profile visibility and friend permissions</span>
             </div>
           </div>
 
           <span
-            style={{
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              padding: '4px 10px',
-              borderRadius: '999px',
-              backgroundColor:
-                privacyDraft.profileVisibility === 'private'
-                  ? 'rgba(16, 185, 129, 0.15)'
-                  : privacyDraft.profileVisibility === 'friends'
-                  ? 'var(--primary-light)'
-                  : 'rgba(59, 130, 246, 0.15)',
-              color:
-                privacyDraft.profileVisibility === 'private'
-                  ? 'var(--accent-emerald)'
-                  : privacyDraft.profileVisibility === 'friends'
-                  ? 'var(--primary)'
-                  : 'var(--accent-cyan)',
-              border: '1px solid var(--border-subtle)',
-            }}
+            className={`badge ${
+              privacyDraft.profileVisibility === 'private'
+                ? 'badge-emerald'
+                : privacyDraft.profileVisibility === 'friends'
+                ? 'badge-neutral'
+                : 'badge-info'
+            }`}
           >
             {privacyDraft.profileVisibility === 'private'
-              ? 'Private Account (Active)'
+              ? 'Private'
               : privacyDraft.profileVisibility === 'friends'
-              ? 'Friends Only (Active)'
-              : 'Public Profile (Active)'}
+              ? 'Friends Only'
+              : 'Public'}
           </span>
         </div>
 
-        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-          {/* Privacy Guarantee Reassurance Banner */}
+        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div
             style={{
               display: 'flex',
               alignItems: 'flex-start',
               gap: '12px',
-              padding: '14px 16px',
+              padding: '12px 14px',
               borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(79, 70, 229, 0.08)',
-              border: '1px solid var(--primary-light)',
+              backgroundColor: 'var(--bg-secondary)',
+              border: '1px solid var(--border-subtle)',
             }}
           >
-            <Shield size={20} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>
-              <p style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Privacy by Default Guarantee
-              </p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.45 }}>
-                New accounts in HabitFlow remain strictly <strong>Private</strong> by default. When your profile is Private,
-                you are completely hidden from member searches, cannot be found for friend requests, and are excluded from all leaderboards.
-              </p>
-            </div>
+            <Shield size={18} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Private by default:</strong> Private profiles never appear in member searches or leaderboards, and individual habit details are always owner-only.
+            </p>
           </div>
 
-          {/* Section: Profile Visibility Selection */}
           <div>
-            <div style={{ marginBottom: '12px' }}>
-              <label className="form-label" style={{ fontSize: '0.95rem' }}>
-                Profile Visibility
-              </label>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Choose who can view your profile information and habit activity.
-              </p>
-            </div>
+            <label className="form-label" style={{ display: 'block', marginBottom: '10px' }}>
+              Profile Visibility
+            </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-              {/* Private Option */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
               <button
                 type="button"
                 onClick={() => handleUpdatePrivacyVisibility('private')}
                 style={{
-                  padding: '16px',
+                  padding: '14px',
                   borderRadius: 'var(--radius-md)',
                   border: privacyDraft.profileVisibility === 'private'
-                    ? '2px solid var(--accent-emerald)'
+                    ? '1.5px solid var(--primary)'
                     : '1px solid var(--border-subtle)',
                   backgroundColor: privacyDraft.profileVisibility === 'private'
-                    ? 'var(--success-bg)'
-                    : 'var(--bg-surface)',
+                    ? 'var(--primary-light)'
+                    : 'var(--bg-secondary)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'flex-start',
-                  gap: '8px',
-                  cursor: 'pointer',
+                  gap: '6px',
                   textAlign: 'left',
-                  transition: 'all 0.15s ease',
+                  transition: 'border-color 0.15s ease, background-color 0.15s ease',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <EyeOff size={18} color="var(--accent-emerald)" />
-                    <span style={{ fontWeight: 800, fontSize: '0.95rem' }}>Private</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <EyeOff size={15} color="var(--primary)" />
+                    <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Private</span>
                   </div>
-                  <span
-                    style={{
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      padding: '2px 6px',
-                      borderRadius: '999px',
-                      backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                      color: 'var(--accent-emerald)',
-                    }}
-                  >
-                    Recommended
-                  </span>
+                  {privacyDraft.profileVisibility === 'private' && <Check size={14} color="var(--primary)" />}
                 </div>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  Completely hidden. You will never appear in friend discovery, search results, or community leaderboards.
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  Hidden from search, friend discovery, and leaderboards.
                 </p>
-                {privacyDraft.profileVisibility === 'private' && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent-emerald)', marginTop: '4px' }}>
-                    <Check size={14} /> Selected
-                  </span>
-                )}
               </button>
 
-              {/* Friends Option */}
               <button
                 type="button"
                 onClick={() => handleUpdatePrivacyVisibility('friends')}
                 style={{
-                  padding: '16px',
+                  padding: '14px',
                   borderRadius: 'var(--radius-md)',
                   border: privacyDraft.profileVisibility === 'friends'
-                    ? '2px solid var(--primary)'
+                    ? '1.5px solid var(--primary)'
                     : '1px solid var(--border-subtle)',
                   backgroundColor: privacyDraft.profileVisibility === 'friends'
                     ? 'var(--primary-light)'
-                    : 'var(--bg-surface)',
+                    : 'var(--bg-secondary)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'flex-start',
-                  gap: '8px',
-                  cursor: 'pointer',
+                  gap: '6px',
                   textAlign: 'left',
-                  transition: 'all 0.15s ease',
+                  transition: 'border-color 0.15s ease, background-color 0.15s ease',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Users size={18} color="var(--primary)" />
-                  <span style={{ fontWeight: 800, fontSize: '0.95rem' }}>Friends</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <Users size={15} color="var(--text-secondary)" />
+                    <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Friends</span>
+                  </div>
+                  {privacyDraft.profileVisibility === 'friends' && <Check size={14} color="var(--primary)" />}
                 </div>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  Only approved friends can view your profile, see your streak milestones, and follow your journey.
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  Approved friends can view your high-level milestone summary.
                 </p>
-                {privacyDraft.profileVisibility === 'friends' && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--primary)', marginTop: '4px' }}>
-                    <Check size={14} /> Selected
-                  </span>
-                )}
               </button>
 
-              {/* Public Option */}
               <button
                 type="button"
                 onClick={() => handleUpdatePrivacyVisibility('public')}
                 style={{
-                  padding: '16px',
+                  padding: '14px',
                   borderRadius: 'var(--radius-md)',
                   border: privacyDraft.profileVisibility === 'public'
-                    ? '2px solid var(--accent-cyan)'
+                    ? '1.5px solid var(--primary)'
                     : '1px solid var(--border-subtle)',
                   backgroundColor: privacyDraft.profileVisibility === 'public'
-                    ? 'rgba(2, 132, 199, 0.12)'
-                    : 'var(--bg-surface)',
+                    ? 'var(--primary-light)'
+                    : 'var(--bg-secondary)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'flex-start',
-                  gap: '8px',
-                  cursor: 'pointer',
+                  gap: '6px',
                   textAlign: 'left',
-                  transition: 'all 0.15s ease',
+                  transition: 'border-color 0.15s ease, background-color 0.15s ease',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Globe size={18} color="var(--accent-cyan)" />
-                  <span style={{ fontWeight: 800, fontSize: '0.95rem' }}>Public</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <Globe size={15} color="var(--accent-cyan)" />
+                    <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Public</span>
+                  </div>
+                  {privacyDraft.profileVisibility === 'public' && <Check size={14} color="var(--primary)" />}
                 </div>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  Visible across the HabitFlow community. Other members can find you in search and send friend requests.
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  Discoverable across HabitFlow search for friend requests.
                 </p>
-                {privacyDraft.profileVisibility === 'public' && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '4px' }}>
-                    <Check size={14} /> Selected
-                  </span>
-                )}
               </button>
             </div>
           </div>
 
-          {/* Section: Social Participation & Progress Toggles */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <label className="form-label" style={{ fontSize: '0.95rem' }}>
-              Social Participation & Progress
-            </label>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {[
+              {
+                key: 'allowFriendRequests' as const,
+                title: 'Allow Friend Requests',
+                desc: 'Permit other members to send you friend requests.',
+                blockedNote: 'Blocked while profile is Private.',
+              },
+              {
+                key: 'participateInLeaderboard' as const,
+                title: 'Participate in Leaderboard',
+                desc: 'Include your consistency streaks in community or friend leaderboards.',
+                blockedNote: 'Excluded while profile is Private.',
+              },
+              {
+                key: 'allowFriendsToSeeProgress' as const,
+                title: 'Share Progress Summary with Friends',
+                desc: 'Let approved friends view your aggregate completion rate and streak count.',
+                blockedNote: 'Hidden while profile is Private.',
+              },
+            ].map((item) => {
+              const checked = privacyDraft[item.key];
+              return (
+                <div key={item.key} className="habit-row-item">
+                  <div style={{ flex: 1, minWidth: '200px' }}>
+                    <p style={{ fontWeight: 600, fontSize: '0.865rem', color: 'var(--text-primary)' }}>
+                      {item.title}
+                    </p>
+                    <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {item.desc}
+                      {privacyDraft.profileVisibility === 'private' && (
+                        <span style={{ color: 'var(--accent-amber)', display: 'block', marginTop: '2px' }}>
+                          {item.blockedNote}
+                        </span>
+                      )}
+                    </p>
+                  </div>
 
-            {/* Toggle 1: Allow Friend Requests */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '14px 16px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-subtle)',
-                flexWrap: 'wrap',
-                gap: '12px',
-              }}
-            >
-              <div style={{ flex: 1, minWidth: '220px' }}>
-                <p style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                  Allow Friend Requests
-                </p>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Permit other members to send you friend requests.
-                  {privacyDraft.profileVisibility === 'private' && (
-                    <span style={{ color: 'var(--accent-amber)', display: 'block', marginTop: '2px', fontWeight: 600 }}>
-                      * Currently blocked: Profile is set to Private.
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privacyDraft.allowFriendRequests}
-                onClick={() => handleTogglePrivacySetting('allowFriendRequests')}
-                style={{
-                  width: '46px',
-                  height: '26px',
-                  borderRadius: '999px',
-                  backgroundColor: privacyDraft.allowFriendRequests ? 'var(--primary)' : 'var(--border-subtle)',
-                  position: 'relative',
-                  cursor: 'pointer',
-                  border: 'none',
-                  outline: 'none',
-                  transition: 'background-color 0.2s ease',
-                  flexShrink: 0,
-                }}
-              >
-                <span
-                  style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    backgroundColor: '#fff',
-                    position: 'absolute',
-                    top: '3px',
-                    left: privacyDraft.allowFriendRequests ? '23px' : '3px',
-                    transition: 'left 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                  }}
-                />
-              </button>
-            </div>
-
-            {/* Toggle 2: Participate in Leaderboard */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '14px 16px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-subtle)',
-                flexWrap: 'wrap',
-                gap: '12px',
-              }}
-            >
-              <div style={{ flex: 1, minWidth: '220px' }}>
-                <p style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                  Participate in Leaderboard
-                </p>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Show your habit consistency streaks on community or friends leaderboards.
-                  {privacyDraft.profileVisibility === 'private' && (
-                    <span style={{ color: 'var(--accent-amber)', display: 'block', marginTop: '2px', fontWeight: 600 }}>
-                      * Currently excluded: Private accounts are never shown on leaderboards.
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privacyDraft.participateInLeaderboard}
-                onClick={() => handleTogglePrivacySetting('participateInLeaderboard')}
-                style={{
-                  width: '46px',
-                  height: '26px',
-                  borderRadius: '999px',
-                  backgroundColor: privacyDraft.participateInLeaderboard ? 'var(--primary)' : 'var(--border-subtle)',
-                  position: 'relative',
-                  cursor: 'pointer',
-                  border: 'none',
-                  outline: 'none',
-                  transition: 'background-color 0.2s ease',
-                  flexShrink: 0,
-                }}
-              >
-                <span
-                  style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    backgroundColor: '#fff',
-                    position: 'absolute',
-                    top: '3px',
-                    left: privacyDraft.participateInLeaderboard ? '23px' : '3px',
-                    transition: 'left 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                  }}
-                />
-              </button>
-            </div>
-
-            {/* Toggle 3: Allow friends to see my progress */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '14px 16px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-subtle)',
-                flexWrap: 'wrap',
-                gap: '12px',
-              }}
-            >
-              <div style={{ flex: 1, minWidth: '220px' }}>
-                <p style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                  Allow friends to see my progress
-                </p>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Enable approved friends to view your daily habit completions and monthly streaks.
-                  {privacyDraft.profileVisibility === 'private' && (
-                    <span style={{ color: 'var(--accent-amber)', display: 'block', marginTop: '2px', fontWeight: 600 }}>
-                      * Currently hidden: Set visibility to Friends or Public to share progress.
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privacyDraft.allowFriendsToSeeProgress}
-                onClick={() => handleTogglePrivacySetting('allowFriendsToSeeProgress')}
-                style={{
-                  width: '46px',
-                  height: '26px',
-                  borderRadius: '999px',
-                  backgroundColor: privacyDraft.allowFriendsToSeeProgress ? 'var(--primary)' : 'var(--border-subtle)',
-                  position: 'relative',
-                  cursor: 'pointer',
-                  border: 'none',
-                  outline: 'none',
-                  transition: 'background-color 0.2s ease',
-                  flexShrink: 0,
-                }}
-              >
-                <span
-                  style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    backgroundColor: '#fff',
-                    position: 'absolute',
-                    top: '3px',
-                    left: privacyDraft.allowFriendsToSeeProgress ? '23px' : '3px',
-                    transition: 'left 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                  }}
-                />
-              </button>
-            </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={checked}
+                    onClick={() => handleTogglePrivacySetting(item.key)}
+                    style={{
+                      width: '42px',
+                      height: '24px',
+                      borderRadius: '999px',
+                      backgroundColor: checked ? 'var(--primary)' : 'var(--bg-surface)',
+                      border: `1px solid ${checked ? 'var(--primary)' : 'var(--border-strong)'}`,
+                      position: 'relative',
+                      cursor: 'pointer',
+                      transition: 'background-color 0.18s ease, border-color 0.18s ease',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '18px',
+                        height: '18px',
+                        borderRadius: '50%',
+                        backgroundColor: checked ? 'var(--text-inverse)' : 'var(--text-secondary)',
+                        position: 'absolute',
+                        top: '2px',
+                        left: checked ? '20px' : '2px',
+                        transition: 'left 0.18s cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                    />
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Privacy Save Action */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid var(--border-divider)' }}>
             <button
               type="button"
               onClick={handleSavePrivacySettings}
               disabled={isSavingPrivacy}
               className="btn btn-primary"
-              style={{ fontSize: '0.875rem', padding: '10px 20px', gap: '8px' }}
             >
-              <Save size={15} />
-              <span>{isSavingPrivacy ? 'Saving Privacy Settings...' : 'Save Privacy Settings'}</span>
+              <Save size={14} />
+              <span>{isSavingPrivacy ? 'Saving...' : 'Save Privacy Settings'}</span>
             </button>
           </div>
         </div>
@@ -929,73 +683,44 @@ export const SettingsPage: React.FC = () => {
       {/* Theme Appearance Card */}
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title">Theme & Appearance</h2>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Choose your aesthetic</span>
+          <div>
+            <h2 className="card-title">Appearance</h2>
+            <span className="card-subtitle">Select interface color theme</span>
+          </div>
         </div>
         <div className="card-body">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-            <button
-              type="button"
-              onClick={() => handleThemeChange('light')}
-              style={{
-                padding: '16px',
-                borderRadius: 'var(--radius-md)',
-                border: theme === 'light' ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
-                backgroundColor: theme === 'light' ? 'var(--primary-light)' : 'var(--bg-surface)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-              }}
-            >
-              <Sun size={24} color={theme === 'light' ? 'var(--primary)' : 'var(--text-muted)'} />
-              <span style={{ fontSize: '0.875rem', fontWeight: 700, color: theme === 'light' ? 'var(--primary)' : 'inherit' }}>
-                Light
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleThemeChange('dark')}
-              style={{
-                padding: '16px',
-                borderRadius: 'var(--radius-md)',
-                border: theme === 'dark' ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
-                backgroundColor: theme === 'dark' ? 'var(--primary-light)' : 'var(--bg-surface)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-              }}
-            >
-              <Moon size={24} color={theme === 'dark' ? 'var(--primary)' : 'var(--text-muted)'} />
-              <span style={{ fontSize: '0.875rem', fontWeight: 700, color: theme === 'dark' ? 'var(--primary)' : 'inherit' }}>
-                Dark
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleThemeChange('system')}
-              style={{
-                padding: '16px',
-                borderRadius: 'var(--radius-md)',
-                border: theme === 'system' ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
-                backgroundColor: theme === 'system' ? 'var(--primary-light)' : 'var(--bg-surface)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-              }}
-            >
-              <Laptop size={24} color={theme === 'system' ? 'var(--primary)' : 'var(--text-muted)'} />
-              <span style={{ fontSize: '0.875rem', fontWeight: 700, color: theme === 'system' ? 'var(--primary)' : 'inherit' }}>
-                System
-              </span>
-            </button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+            {[
+              { id: 'dark' as const, label: 'Dark', icon: Moon },
+              { id: 'light' as const, label: 'Light', icon: Sun },
+              { id: 'system' as const, label: 'System', icon: Laptop },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = theme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => handleThemeChange(t.id)}
+                  style={{
+                    padding: '14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                    backgroundColor: active ? 'var(--primary-light)' : 'var(--bg-secondary)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '7px',
+                    transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                  }}
+                >
+                  <Icon size={18} color={active ? 'var(--primary)' : 'var(--text-muted)'} />
+                  <span style={{ fontSize: '0.84rem', fontWeight: 600, color: active ? 'var(--primary)' : 'var(--text-secondary)' }}>
+                    {t.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -1003,59 +728,56 @@ export const SettingsPage: React.FC = () => {
       {/* Data Export & Backup */}
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title">Data Backup & Export</h2>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Keep your data safe</span>
-        </div>
-        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Export your complete habit library and check-in history directly to your device for offline spreadsheet analysis or archiving.
-          </p>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-            <button onClick={handleExportCSV} className="btn btn-secondary">
-              <FileSpreadsheet size={16} />
-              <span>Export CSV (Spreadsheet Format)</span>
-            </button>
-            <button onClick={handleExportJSON} className="btn btn-secondary">
-              <Download size={16} />
-              <span>Export JSON (Raw Data)</span>
-            </button>
+          <div>
+            <h2 className="card-title">Data &amp; Export</h2>
+            <span className="card-subtitle">Download your habit library and check-in history</span>
           </div>
+        </div>
+        <div className="card-body" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+          <button type="button" onClick={handleExportCSV} className="btn btn-secondary">
+            <FileSpreadsheet size={15} />
+            <span>Export CSV</span>
+          </button>
+          <button type="button" onClick={handleExportJSON} className="btn btn-secondary">
+            <Download size={15} />
+            <span>Export JSON</span>
+          </button>
         </div>
       </div>
 
-      {/* Danger Zone Card */}
-      <div className="card" style={{ borderColor: 'rgba(244, 63, 94, 0.3)' }}>
-        <div className="card-header" style={{ color: 'var(--accent-rose)' }}>
-          <h2 className="card-title">Danger Zone</h2>
-          <span style={{ fontSize: '0.8rem', color: 'var(--accent-rose)' }}>Irreversible actions</span>
+      {/* Danger Zone */}
+      <div className="card" style={{ borderColor: 'rgba(239, 107, 115, 0.28)' }}>
+        <div className="card-header">
+          <div>
+            <h2 className="card-title" style={{ color: 'var(--error-text)' }}>Danger Zone</h2>
+            <span className="card-subtitle">Irreversible data and account actions</span>
+          </div>
         </div>
-        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
             <div>
-              <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Reset All Habit Data</p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Remove all habits and daily logs for this user</p>
+              <p style={{ fontWeight: 600, fontSize: '0.875rem' }}>Reset All Habit Data</p>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Remove all habits and daily logs for this user</p>
             </div>
-            <button onClick={() => setIsResetModalOpen(true)} className="btn btn-danger" style={{ fontSize: '0.85rem' }}>
-              <RotateCcw size={15} />
+            <button type="button" onClick={() => setIsResetModalOpen(true)} className="btn btn-danger">
+              <RotateCcw size={14} />
               <span>Reset Data</span>
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', borderTop: '1px solid var(--border-subtle)', paddingTop: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', borderTop: '1px solid var(--border-divider)', paddingTop: '14px' }}>
             <div>
-              <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Delete Account</p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Permanently erase your account and session data</p>
+              <p style={{ fontWeight: 600, fontSize: '0.875rem' }}>Delete Account</p>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Erase your local account session and log out</p>
             </div>
-            <button onClick={() => setIsDeleteModalOpen(true)} className="btn btn-danger" style={{ fontSize: '0.85rem' }}>
-              <Trash2 size={15} />
+            <button type="button" onClick={() => setIsDeleteModalOpen(true)} className="btn btn-danger">
+              <Trash2 size={14} />
               <span>Delete Account</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Reset Confirmation Dialog */}
       <DeleteConfirmModal
         isOpen={isResetModalOpen}
         onClose={() => setIsResetModalOpen(false)}
@@ -1066,12 +788,11 @@ export const SettingsPage: React.FC = () => {
         }}
       />
 
-      {/* Delete Account Dialog */}
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         title="Delete Account"
-        message="Are you sure you want to delete your entire account and all associated habit tracking history? You will be logged out immediately."
+        message="Are you sure you want to delete your account session and habit tracking history? You will be logged out immediately."
         onConfirm={async () => {
           await deleteAccount();
         }}

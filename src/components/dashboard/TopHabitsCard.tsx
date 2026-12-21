@@ -20,21 +20,21 @@ export const TopHabitsCard: React.FC = () => {
   return (
     <div className="card" style={{ height: '100%' }}>
       <div className="card-header">
-        <h2 className="card-title">
-          <Trophy size={18} color="var(--accent-amber)" />
-          <span>Top Daily Habits</span>
-        </h2>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Ranked by Consistency
-        </span>
+        <div>
+          <h2 className="card-title">
+            <Trophy size={16} color="var(--accent-amber)" />
+            <span>Top Habits</span>
+          </h2>
+          <span className="card-subtitle">Ranked by monthly consistency</span>
+        </div>
       </div>
-      <div className="card-body" style={{ padding: '16px 20px' }}>
+      <div className="card-body" style={{ padding: '14px 20px' }}>
         {rankedHabits.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px' }}>
-            No habits active yet.
+          <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px', fontSize: '0.85rem' }}>
+            No active habits yet.
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {rankedHabits.map((habit, index) => {
               const stats = monthOverview.habitStats[habit.id] || {
                 completedCount: 0,
@@ -47,81 +47,55 @@ export const TopHabitsCard: React.FC = () => {
                 <Link
                   key={habit.id}
                   to={`/habit/${habit.id}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: 'var(--bg-secondary)',
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    transition: 'all 0.15s ease',
-                  }}
                   className="top-habit-item"
                 >
-                  {/* Rank Badge */}
                   <span
+                    className="tabular-nums"
                     style={{
                       width: '22px',
                       height: '22px',
-                      borderRadius: '50%',
-                      backgroundColor: index === 0 ? 'var(--accent-amber)' : 'var(--bg-surface)',
-                      color: index === 0 ? '#fff' : 'var(--text-muted)',
+                      borderRadius: '6px',
+                      backgroundColor: index === 0 ? 'var(--primary-light)' : 'var(--bg-surface)',
+                      border: `1px solid ${index === 0 ? 'rgba(101, 214, 154, 0.3)' : 'var(--border-subtle)'}`,
+                      color: index === 0 ? 'var(--primary)' : 'var(--text-muted)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      flexShrink: 0,
                     }}
                   >
                     {index + 1}
                   </span>
 
-                  {/* Habit Icon & Name */}
-                  <span style={{ fontSize: '1.2rem' }}>{habit.icon}</span>
+                  <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{habit.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <p style={{ fontSize: '0.875rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <p style={{ fontSize: '0.85rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {habit.name}
                       </p>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--primary)', fontFamily: 'var(--font-mono)' }}>
+                      <span className="tabular-nums" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                         {stats.percentage}%
                       </span>
                     </div>
 
-                    {/* Mini Progress Bar */}
-                    <div style={{ width: '100%', height: '5px', backgroundColor: 'var(--bg-surface)', borderRadius: '999px', overflow: 'hidden', marginTop: '4px' }}>
+                    <div className="progress-track" style={{ height: '4px', marginTop: '5px', backgroundColor: 'var(--bg-surface)' }}>
                       <div
+                        className="progress-fill"
                         style={{
                           width: `${Math.min(100, stats.percentage)}%`,
-                          height: '100%',
-                          backgroundColor: habit.color || 'var(--primary)',
-                          borderRadius: '999px',
+                          backgroundColor: 'var(--primary)',
                         }}
                       />
                     </div>
                   </div>
 
-                  {/* Streak Flame */}
                   {stats.currentStreak > 0 && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '2px',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        color: 'var(--accent-amber)',
-                        padding: '2px 6px',
-                        borderRadius: '4px',
-                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                      }}
-                      title={`${stats.currentStreak} day streak`}
-                    >
-                      <Flame size={13} />
-                      <span>{stats.currentStreak}</span>
-                    </div>
+                    <span className="badge badge-amber tabular-nums" style={{ padding: '2px 7px', fontSize: '0.7rem' }} title={`${stats.currentStreak} day streak`}>
+                      <Flame size={11} />
+                      {stats.currentStreak}d
+                    </span>
                   )}
                 </Link>
               );

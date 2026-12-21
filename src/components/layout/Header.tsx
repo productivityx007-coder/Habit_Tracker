@@ -18,7 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { user, isFirebaseMode } = useAuth();
   const { todayStr } = useHabits();
   const [isDark, setIsDark] = useState<boolean>(() => {
-    return document.documentElement.getAttribute('data-theme') === 'dark';
+    return document.documentElement.getAttribute('data-theme') !== 'light';
   });
 
   const friendlyToday = formatFriendlyDate(todayStr || getTodayString());
@@ -35,17 +35,27 @@ export const Header: React.FC<HeaderProps> = ({
     setIsDark(!isDark);
     document.documentElement.setAttribute('data-theme', nextTheme);
     localStorage.setItem('habitflow_theme', nextTheme);
+    window.dispatchEvent(new CustomEvent('habitflow-theme-change', { detail: nextTheme }));
   };
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('habitflow_theme');
-    if (savedTheme) {
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      setIsDark(savedTheme === 'dark');
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      setIsDark(true);
-    }
+    const syncTheme = () => {
+      const savedTheme = localStorage.getItem('habitflow_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        setIsDark(false);
+      } else if (savedTheme === 'system') {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+        setIsDark(prefersDark);
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        setIsDark(true);
+      }
+    };
+    syncTheme();
+    window.addEventListener('habitflow-theme-change', syncTheme);
+    return () => window.removeEventListener('habitflow-theme-change', syncTheme);
   }, []);
 
   return (
@@ -69,42 +79,32 @@ export const Header: React.FC<HeaderProps> = ({
 
       <div className="header-right">
         {/* Sync Mode Badge */}
-        <span 
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '0.75rem',
-            padding: '4px 10px',
-            borderRadius: 'var(--radius-full)',
-            backgroundColor: isFirebaseMode ? 'var(--success-bg)' : 'var(--bg-secondary)',
-            color: isFirebaseMode ? 'var(--success-text)' : 'var(--text-muted)',
-            fontWeight: 600,
-          }}
+        <span
+          className={`badge ${isFirebaseMode ? 'badge-emerald' : 'badge-neutral'}`}
           title={isFirebaseMode ? 'Syncing to Firebase Cloud' : 'Running in Local Storage Mode'}
         >
-          {isFirebaseMode ? <Cloud size={14} /> : <HardDrive size={14} />}
+          {isFirebaseMode ? <Cloud size={13} /> : <HardDrive size={13} />}
           <span className="hide-on-mobile">{isFirebaseMode ? 'Cloud Synced' : 'Local Mode'}</span>
         </span>
 
         {/* Theme Toggle */}
-        <button 
+        <button
+          type="button"
           onClick={toggleTheme}
-          className="btn-ghost"
-          style={{ padding: '8px', borderRadius: '50%' }}
+          className="icon-btn"
           title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label="Toggle Color Theme"
         >
-          {isDark ? <Sun size={20} color="#fbbf24" /> : <Moon size={20} />}
+          {isDark ? <Sun size={16} color="var(--accent-amber)" /> : <Moon size={16} />}
         </button>
 
         {/* Quick Add Habit Button */}
-        <button 
+        <button
+          type="button"
           onClick={onOpenAddHabit}
           className="btn btn-primary"
-          style={{ padding: '8px 16px', fontSize: '0.875rem' }}
         >
-          <Plus size={18} />
+          <Plus size={16} strokeWidth={2.25} />
           <span>New Habit</span>
         </button>
       </div>

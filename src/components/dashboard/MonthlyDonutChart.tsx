@@ -11,28 +11,41 @@ export const MonthlyDonutChart: React.FC = () => {
 
   const data = [
     { name: 'Completed', value: completed, color: 'var(--primary)' },
-    { name: 'Left', value: left, color: 'var(--border-subtle)' },
+    { name: 'Remaining', value: left, color: 'var(--bg-secondary)' },
   ];
 
   return (
     <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div className="card-header">
-        <h2 className="card-title">Overview Monthly Progress</h2>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          {monthOverview.monthName}
-        </span>
+        <div>
+          <h2 className="card-title">Monthly Completion</h2>
+          <span className="card-subtitle">{monthOverview.monthName}</span>
+        </div>
       </div>
-      <div className="card-body" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative', minHeight: '260px' }}>
-        <div style={{ width: '100%', height: '180px', position: 'relative' }}>
+      <div
+        className="card-body"
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          position: 'relative',
+          minHeight: '250px',
+          padding: '16px 20px',
+        }}
+      >
+        <div style={{ width: '100%', height: '170px', position: 'relative' }}>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={data}
                 cx="50%"
                 cy="50%"
-                innerRadius={55}
-                outerRadius={75}
-                paddingAngle={4}
+                innerRadius={54}
+                outerRadius={72}
+                paddingAngle={3}
+                stroke="none"
                 dataKey="value"
                 startAngle={90}
                 endAngle={-270}
@@ -41,19 +54,19 @@ export const MonthlyDonutChart: React.FC = () => {
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip 
-                formatter={(val: any, name: any) => [`${val} habit instances`, name]}
+              <Tooltip
+                formatter={(val: any, name: any) => [`${val} check-ins`, name]}
                 contentStyle={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-sidebar)',
+                  borderColor: 'var(--border-strong)',
                   borderRadius: '8px',
-                  fontSize: '0.85rem'
+                  fontSize: '0.8rem',
+                  color: 'var(--text-primary)',
                 }}
               />
             </PieChart>
           </ResponsiveContainer>
 
-          {/* Center Text */}
           <div
             style={{
               position: 'absolute',
@@ -64,33 +77,44 @@ export const MonthlyDonutChart: React.FC = () => {
               pointerEvents: 'none',
             }}
           >
-            <span style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>
+            <span className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1 }}>
               {percentage}%
             </span>
-            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+            <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', marginTop: '3px', letterSpacing: '0.05em' }}>
               Done
             </span>
           </div>
         </div>
 
-        {/* Legend row matching Reference 1 */}
-        <div style={{ display: 'flex', justifyContent: 'space-around', width: '100%', marginTop: '12px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            width: '100%',
+            marginTop: '12px',
+            borderTop: '1px solid var(--border-divider)',
+            paddingTop: '12px',
+            gap: '12px',
+          }}
+        >
           <div style={{ textAlign: 'center' }}>
-            <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--primary)', marginRight: '6px' }} />
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>COMPLETED</span>
-            <p style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              {percentage}%
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--primary)' }} />
+              <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>COMPLETED</span>
+            </div>
+            <p className="tabular-nums" style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
+              {completed}
             </p>
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{completed} total</p>
           </div>
 
-          <div style={{ textAlign: 'center' }}>
-            <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--text-muted)', marginRight: '6px' }} />
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>LEFT</span>
-            <p style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              {Math.max(0, 100 - percentage)}%
+          <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border-divider)' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--text-muted)' }} />
+              <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>REMAINING</span>
+            </div>
+            <p className="tabular-nums" style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
+              {left}
             </p>
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{left} remaining</p>
           </div>
         </div>
       </div>

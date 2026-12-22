@@ -77,11 +77,11 @@ export const MonthlyDonutChart: React.FC = () => {
               pointerEvents: 'none',
             }}
           >
-            <span className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1 }}>
+            <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1 }}>
               {percentage}%
             </span>
-            <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', marginTop: '3px', letterSpacing: '0.05em' }}>
-              Done
+            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 500, marginTop: '3px' }}>
+              Monthly rate
             </span>
           </div>
         </div>
@@ -100,7 +100,7 @@ export const MonthlyDonutChart: React.FC = () => {
           <div style={{ textAlign: 'center' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--primary)' }} />
-              <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>COMPLETED</span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>Completed</span>
             </div>
             <p className="tabular-nums" style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
               {completed}
@@ -110,7 +110,7 @@ export const MonthlyDonutChart: React.FC = () => {
           <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border-divider)' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--text-muted)' }} />
-              <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>REMAINING</span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>Remaining</span>
             </div>
             <p className="tabular-nums" style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
               {left}

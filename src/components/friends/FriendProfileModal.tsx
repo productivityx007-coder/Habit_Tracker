@@ -105,8 +105,8 @@ export const FriendProfileModal: React.FC<FriendProfileModalProps> = ({
                 </div>
 
                 <div style={{ padding: '12px 10px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-secondary)', textAlign: 'center', border: '1px solid var(--border-subtle)' }}>
-                  <Flame size={15} color="var(--accent-amber)" style={{ margin: '0 auto 4px' }} />
-                  <p className="tabular-nums" style={{ fontSize: '1.05rem', fontWeight: 600 }}>{profile.stats.bestStreak}d</p>
+                  <Flame size={15} color="var(--primary)" style={{ margin: '0 auto 4px' }} />
+                  <p className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 500 }}>{profile.stats.bestStreak}d</p>
                   <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Best Streak</p>
                 </div>
 

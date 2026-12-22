@@ -16,6 +16,7 @@ import { AddEditHabitModal } from '../components/habits/AddEditHabitModal';
 import { DeleteConfirmModal } from '../components/habits/DeleteConfirmModal';
 import { PageHeader } from '../components/common/PageHeader';
 import { EmptyState } from '../components/common/EmptyState';
+import { HabitBadge } from '../components/common/HabitBadge';
 
 export const HabitsPage: React.FC = () => {
   const {
@@ -88,7 +89,7 @@ export const HabitsPage: React.FC = () => {
 
       {/* Filter and Search Bar */}
       <div className="card" style={{ padding: '14px 18px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="filter-toolbar">
           <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '380px' }}>
             <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
@@ -164,149 +165,150 @@ export const HabitsPage: React.FC = () => {
           }
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '16px' }}>
-          {filteredHabits.map((habit) => {
-            const stats = monthOverview.habitStats[habit.id] || {
-              completedCount: 0,
-              goalCount: habit.goal,
-              percentage: 0,
-              currentStreak: 0,
-            };
+        <section className="editorial-section" aria-label="Habit Directory">
+          <div className="editorial-section-head">
+            <h2 className="editorial-section-title">
+              {statusFilter === 'active' ? 'Active Routine' : 'Archived Habits'}
+            </h2>
+            <span className="editorial-section-meta tabular-nums">
+              {filteredHabits.length} {filteredHabits.length === 1 ? 'habit' : 'habits'}
+            </span>
+          </div>
 
-            return (
-              <div key={habit.id} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-                <div className="card-header" style={{ borderBottom: 'none', paddingBottom: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: 'var(--bg-secondary)',
-                        border: '1px solid var(--border-subtle)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '1.25rem',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {habit.icon}
-                    </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {filteredHabits.map((habit) => {
+              const stats = monthOverview.habitStats[habit.id] || {
+                completedCount: 0,
+                goalCount: habit.goal,
+                percentage: 0,
+                currentStreak: 0,
+              };
+
+              return (
+                <div
+                  key={habit.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '14px',
+                    padding: '15px 6px',
+                    borderBottom: '1px solid var(--border-divider)',
+                  }}
+                >
+                  {/* Identity & Description */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 260px', minWidth: 0 }}>
+                    <HabitBadge icon={habit.icon} color={habit.color} size="md" />
 
                     <div style={{ minWidth: 0 }}>
-                      <Link
-                        to={`/habit/${habit.id}`}
-                        style={{
-                          fontSize: '0.98rem',
-                          fontWeight: 600,
-                          color: 'var(--text-primary)',
-                          textDecoration: 'none',
-                          display: 'block',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {habit.name}
-                      </Link>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 500, textTransform: 'capitalize', color: 'var(--text-muted)' }}>
-                          {habit.category}
-                        </span>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>·</span>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
-                          {habit.frequency}
-                        </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <Link
+                          to={`/habit/${habit.id}`}
+                          style={{
+                            fontSize: '0.98rem',
+                            fontWeight: 600,
+                            color: 'var(--text-primary)',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          {habit.name}
+                        </Link>
+                        {stats.currentStreak > 0 && (
+                          <span className="badge badge-neutral tabular-nums" title="Active streak">
+                            <Flame size={11} color="var(--primary)" />
+                            {stats.currentStreak}d
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '2px', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                        <span style={{ textTransform: 'capitalize' }}>{habit.category}</span>
+                        <span>·</span>
+                        <span style={{ textTransform: 'capitalize' }}>{habit.frequency}</span>
+                        {habit.description && (
+                          <>
+                            <span>·</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{habit.description}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  {stats.currentStreak > 0 && (
-                    <span className="badge badge-amber tabular-nums" title="Active streak">
-                      <Flame size={12} />
-                      {stats.currentStreak}d
-                    </span>
-                  )}
-                </div>
-
-                <div className="card-body" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px', paddingTop: '6px' }}>
-                  {habit.description && (
-                    <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                      {habit.description}
-                    </p>
-                  )}
-
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.775rem', marginBottom: '6px' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>Monthly goal: {habit.goal} days</span>
-                      <span className="tabular-nums" style={{ fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
-                        {stats.completedCount}/{habit.goal} ({stats.percentage}%)
-                      </span>
+                  {/* Progress Meter & Actions */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+                    <div style={{ minWidth: '145px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '5px', gap: '10px' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Progress</span>
+                        <span className="tabular-nums" style={{ fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+                          {stats.completedCount}/{habit.goal} ({stats.percentage}%)
+                        </span>
+                      </div>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${Math.min(100, stats.percentage)}%`,
+                            backgroundColor: 'var(--primary)',
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill"
-                        style={{
-                          width: `${Math.min(100, stats.percentage)}%`,
-                          backgroundColor: 'var(--primary)',
-                        }}
-                      />
-                    </div>
-                  </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', borderTop: '1px solid var(--border-divider)', paddingTop: '10px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setEditingHabit(habit)}
-                      className="btn btn-ghost"
-                      style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '32px' }}
-                      title="Edit habit"
-                    >
-                      <Edit3 size={13} />
-                      <span>Edit</span>
-                    </button>
-
-                    {habit.archived ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <button
                         type="button"
-                        onClick={() => unarchiveHabit(habit.id)}
+                        onClick={() => setEditingHabit(habit)}
                         className="btn btn-ghost"
-                        style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '32px', color: 'var(--primary)' }}
-                        title="Restore habit"
+                        style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '34px' }}
+                        title="Edit habit"
                       >
-                        <RotateCcw size={13} />
-                        <span>Restore</span>
+                        <Edit3 size={13} />
+                        <span>Edit</span>
                       </button>
-                    ) : (
+
+                      {habit.archived ? (
+                        <button
+                          type="button"
+                          onClick={() => unarchiveHabit(habit.id)}
+                          className="btn btn-ghost"
+                          style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '34px', color: 'var(--primary)' }}
+                          title="Restore habit"
+                        >
+                          <RotateCcw size={13} />
+                          <span>Restore</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => archiveHabit(habit.id)}
+                          className="btn btn-ghost"
+                          style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '34px' }}
+                          title="Archive habit"
+                        >
+                          <Archive size={13} />
+                          <span>Archive</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => archiveHabit(habit.id)}
+                        onClick={() => setDeletingHabitId(habit.id)}
                         className="btn btn-ghost"
-                        style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '32px' }}
-                        title="Archive habit"
+                        style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '34px', color: 'var(--error-text)' }}
+                        title="Delete habit"
                       >
-                        <Archive size={13} />
-                        <span>Archive</span>
+                        <Trash2 size={13} />
+                        <span>Delete</span>
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setDeletingHabitId(habit.id)}
-                      className="btn btn-ghost"
-                      style={{ padding: '6px 10px', fontSize: '0.78rem', minHeight: '32px', color: 'var(--error-text)' }}
-                      title="Delete habit"
-                    >
-                      <Trash2 size={13} />
-                      <span>Delete</span>
-                    </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Add / Edit Modal */}

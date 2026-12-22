@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Check, Calendar } from 'lucide-react';
 import { useHabits } from '../../context/HabitContext';
 import { MONTH_NAMES } from '../../utils/dateUtils';
 import { isHabitScheduledOnDate, deduplicateHabits } from '../../utils/analyticsUtils';
+import { HabitBadge } from '../common/HabitBadge';
 
 export const HabitMatrix: React.FC = () => {
   const {
@@ -185,7 +186,7 @@ export const HabitMatrix: React.FC = () => {
                     {/* Sticky Habit Header */}
                     <td className="matrix-habit-col">
                       <div className="matrix-habit-title" title={habit.name}>
-                        <span style={{ fontSize: '1.05rem', flexShrink: 0 }}>{habit.icon}</span>
+                        <HabitBadge icon={habit.icon} color={habit.color} size="sm" />
                         <span style={{ fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {habit.name}
                         </span>
@@ -198,7 +199,10 @@ export const HabitMatrix: React.FC = () => {
                     {/* Checkbox for each day */}
                     {monthOverview.allDays.map((day) => {
                       const record = completionMap.get(`${habit.id}_${day.date}`);
+                      const currentVal = record?.value || 0;
+                      const targetVal = habit.targetCount || 1;
                       const isCompleted = Boolean(record?.completed);
+                      const isPartial = habit.targetType === 'numeric' && currentVal > 0 && !isCompleted;
                       const isScheduled = isHabitScheduledOnDate(habit, day.date);
 
                       return (
@@ -207,42 +211,40 @@ export const HabitMatrix: React.FC = () => {
                           className={day.isToday ? 'matrix-cell-today' : ''}
                           style={{
                             padding: '5px 3px',
-                            backgroundColor: day.isToday ? 'rgba(101, 214, 154, 0.05)' : undefined,
+                            backgroundColor: day.isToday ? 'var(--sage-tint)' : undefined,
                           }}
                         >
                           {habit.targetType === 'numeric' ? (
                             <button
                               type="button"
                               onClick={() => {
-                                const current = record?.value || 0;
-                                const max = habit.targetCount || 1;
-                                const nextDelta = current >= max ? -current : 1;
+                                const nextDelta = currentVal >= targetVal ? -currentVal : 1;
                                 updateHabitNumericValue(habit.id, day.date, nextDelta);
                               }}
-                              className={`matrix-check-btn tabular-nums ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''}`}
+                              className={`matrix-check-btn tabular-nums ${isCompleted ? 'checked' : isPartial ? 'partial' : ''} ${!isScheduled ? 'unscheduled' : ''} ${!isCompleted && day.isToday ? 'is-today-target' : ''}`}
                               style={{
                                 width: '30px',
                                 height: '26px',
                                 fontSize: '0.68rem',
                                 fontWeight: 600,
                                 fontFamily: 'var(--font-mono)',
-                                borderColor: !isCompleted && day.isToday ? 'var(--primary)' : undefined,
                               }}
-                              title={`${habit.name} on ${day.date}: ${record?.value || 0}/${habit.targetCount || 1} ${habit.unit || ''}`}
+                              title={`${habit.name} on ${day.date}: ${currentVal}/${targetVal} ${habit.unit || ''}`}
                             >
-                              {record?.value ? `${record.value}` : '0'}
+                              {currentVal > 0 ? `${currentVal}` : '0'}
                             </button>
                           ) : (
                             <button
                               type="button"
                               onClick={() => toggleHabitCompletion(habit.id, day.date)}
-                              className={`matrix-check-btn ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''}`}
-                              style={{
-                                borderColor: !isCompleted && day.isToday ? 'var(--primary)' : undefined,
-                              }}
+                              className={`matrix-check-btn ${isCompleted ? 'checked' : ''} ${!isScheduled ? 'unscheduled' : ''} ${!isCompleted && day.isToday ? 'is-today-target' : ''}`}
                               aria-label={`Toggle ${habit.name} on ${day.date}`}
                             >
-                              {isCompleted && <Check size={14} strokeWidth={2.75} />}
+                              {isCompleted ? (
+                                <Check size={14} strokeWidth={2.75} className="matrix-check-glyph" />
+                              ) : !isScheduled ? (
+                                <span aria-hidden="true" style={{ fontSize: '0.7rem', lineHeight: 1 }}>·</span>
+                              ) : null}
                             </button>
                           )}
                         </td>
@@ -345,8 +347,8 @@ export const HabitMatrix: React.FC = () => {
             </tr>
 
             {/* Row: WEEKLY PROGRESS Summary */}
-            <tr style={{ backgroundColor: 'rgba(101, 214, 154, 0.06)' }}>
-              <td className="matrix-habit-col" style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--primary)', backgroundColor: 'var(--bg-surface)' }}>
+            <tr style={{ backgroundColor: 'var(--sage-tint)' }}>
+              <td className="matrix-habit-col" style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-primary)', backgroundColor: 'var(--bg-secondary)' }}>
                 WEEKLY PROGRESS
               </td>
               <td className="matrix-goal-col tabular-nums" style={{ color: 'var(--primary)', fontWeight: 600 }}>

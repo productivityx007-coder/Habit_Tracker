@@ -18,7 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { user, isFirebaseMode } = useAuth();
   const { todayStr } = useHabits();
   const [isDark, setIsDark] = useState<boolean>(() => {
-    return document.documentElement.getAttribute('data-theme') !== 'light';
+    return document.documentElement.getAttribute('data-theme') === 'dark';
   });
 
   const friendlyToday = formatFriendlyDate(todayStr || getTodayString());
@@ -41,16 +41,16 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     const syncTheme = () => {
       const savedTheme = localStorage.getItem('habitflow_theme');
-      if (savedTheme === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-        setIsDark(false);
+      if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        setIsDark(true);
       } else if (savedTheme === 'system') {
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
         setIsDark(prefersDark);
       } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        setIsDark(true);
+        document.documentElement.setAttribute('data-theme', 'light');
+        setIsDark(false);
       }
     };
     syncTheme();
@@ -62,6 +62,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="app-header">
       <div className="header-left">
         <button 
+          type="button"
           onClick={onToggleSidebar}
           className="header-hamburger-btn"
           title={isSidebarCollapsed ? 'Expand navigation' : 'Toggle navigation'}
@@ -71,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
         <div className="header-title-group">
           <h1>
-            {getGreeting()}, {user?.displayName?.split(' ')[0] || 'Friend'} 👋
+            {getGreeting()}, {user?.displayName?.split(' ')[0] || 'Friend'}
           </h1>
           <p className="header-subtitle">{friendlyToday}</p>
         </div>

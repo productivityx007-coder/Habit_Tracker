@@ -51,6 +51,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             </span>
             <span className="toast-message">{toast.message}</span>
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
               className="toast-close"
               aria-label="Close notification"

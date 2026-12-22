@@ -63,7 +63,7 @@ export const AppShell: React.FC = () => {
         />
 
         <main className="page-container">
-          <div key={location.pathname} className="animate-fade-in">
+          <div key={location.pathname} className="page-stage-enter">
             <Outlet context={{ onOpenAddHabit: () => setIsAddModalOpen(true) }} />
           </div>
         </main>

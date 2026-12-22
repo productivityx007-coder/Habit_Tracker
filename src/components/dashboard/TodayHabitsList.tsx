@@ -5,6 +5,7 @@ import { useHabits } from '../../context/HabitContext';
 import { getTodayString, formatFriendlyDate } from '../../utils/dateUtils';
 import { isHabitScheduledOnDate } from '../../utils/analyticsUtils';
 import { EmptyState } from '../common/EmptyState';
+import { HabitBadge } from '../common/HabitBadge';
 
 interface TodayHabitsListProps {
   onOpenAddHabit: () => void;
@@ -50,22 +51,21 @@ export const TodayHabitsList: React.FC<TodayHabitsListProps> = ({ onOpenAddHabit
   }
 
   return (
-    <div className="card">
-      <div className="card-header">
+    <section className="editorial-section" aria-label="Today's Checklist">
+      <div className="editorial-section-head">
         <div>
-          <h2 className="card-title">Today&apos;s Checklist</h2>
-          <span className="card-subtitle">
+          <h2 className="editorial-section-title">Today&apos;s Practice</h2>
+          <span className="editorial-section-meta">
             {friendlyDate} · {scheduledToday.length} scheduled
           </span>
         </div>
-        <Link to="/matrix" className="btn btn-ghost" style={{ fontSize: '0.82rem' }}>
-          <span>View Matrix</span>
+        <Link to="/matrix" className="btn btn-ghost" style={{ fontSize: '0.82rem', padding: '6px 10px' }}>
+          <span>Open Matrix</span>
           <ArrowRight size={14} />
         </Link>
       </div>
 
-      <div className="card-body" style={{ padding: '16px 20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))', gap: '10px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {scheduledToday.map((habit) => {
             const rec = todayCompletions.get(habit.id);
             const isDone = Boolean(rec?.completed);
@@ -78,29 +78,14 @@ export const TodayHabitsList: React.FC<TodayHabitsListProps> = ({ onOpenAddHabit
                 className={`habit-row-item ${isDone ? 'is-done' : ''}`}
               >
                 {/* Left: Icon, Name, Category */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '1.15rem',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {habit.icon}
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <HabitBadge icon={habit.icon} color={habit.color} size="md" />
 
                   <div style={{ minWidth: 0 }}>
                     <Link
                       to={`/habit/${habit.id}`}
                       style={{
-                        fontSize: '0.885rem',
+                        fontSize: '0.9rem',
                         fontWeight: 600,
                         color: isDone ? 'var(--text-secondary)' : 'var(--text-primary)',
                         textDecoration: isDone ? 'line-through' : 'none',
@@ -113,10 +98,10 @@ export const TodayHabitsList: React.FC<TodayHabitsListProps> = ({ onOpenAddHabit
                       {habit.name}
                     </Link>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
                       <span
                         style={{
-                          fontSize: '0.68rem',
+                          fontSize: '0.7rem',
                           fontWeight: 500,
                           textTransform: 'capitalize',
                           color: 'var(--text-muted)',
@@ -124,6 +109,12 @@ export const TodayHabitsList: React.FC<TodayHabitsListProps> = ({ onOpenAddHabit
                       >
                         {habit.category}
                       </span>
+
+                      {habit.targetType === 'numeric' && habit.unit && (
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          · Target {habit.targetCount || 1} {habit.unit}
+                        </span>
+                      )}
 
                       {stats?.currentStreak > 0 && (
                         <span className="badge badge-amber tabular-nums" style={{ padding: '1px 6px', fontSize: '0.68rem' }}>
@@ -206,21 +197,10 @@ export const TodayHabitsList: React.FC<TodayHabitsListProps> = ({ onOpenAddHabit
                     <button
                       type="button"
                       onClick={() => toggleHabitCompletion(habit.id, todayStr)}
-                      style={{
-                        width: '30px',
-                        height: '30px',
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: isDone ? 'var(--primary)' : 'var(--bg-surface)',
-                        border: `1.5px solid ${isDone ? 'var(--primary)' : 'var(--border-strong)'}`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        transition: 'background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease',
-                      }}
+                      className={`check-toggle-btn ${isDone ? 'is-checked' : ''}`}
                       aria-label={`Mark ${habit.name} ${isDone ? 'incomplete' : 'complete'} for today`}
                     >
-                      {isDone && <Check size={16} strokeWidth={2.75} color="var(--text-inverse)" />}
+                      {isDone && <Check size={16} strokeWidth={2.75} />}
                     </button>
                   )}
                 </div>
@@ -228,7 +208,6 @@ export const TodayHabitsList: React.FC<TodayHabitsListProps> = ({ onOpenAddHabit
             );
           })}
         </div>
-      </div>
-    </div>
+    </section>
   );
 };

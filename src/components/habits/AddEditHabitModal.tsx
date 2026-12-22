@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Check } from 'lucide-react';
 import type { Habit, HabitCategory, HabitFrequency, HabitPriority } from '../../types/habit';
 import { getTodayString } from '../../utils/dateUtils';
+import { HABIT_ICON_OPTIONS } from '../../utils/habitIcons';
 
 interface AddEditHabitModalProps {
   isOpen: boolean;
@@ -10,8 +11,7 @@ interface AddEditHabitModalProps {
   initialHabit?: Habit | null;
 }
 
-const EMOJI_OPTIONS = ['⏰', '💧', '🏋️‍♂️', '🧘', '🌽', '🎓', '📵', '💵', '🏃', '📚', '🥑', '💻', '🌿', '💊', '✍️', '🎯', '🍎', '🚴'];
-const COLOR_OPTIONS = ['#65D69A', '#A0E8BE', '#7CA9D6', '#F0B45B', '#A79BF2', '#EF6B73', '#4FB8A9', '#E58A9B'];
+const COLOR_OPTIONS = ['#609966', '#40513B', '#9DC08B', '#527B58', '#789A6C', '#4D6B4A', '#87A97A', '#354932'];
 const CATEGORY_OPTIONS: { id: HabitCategory; label: string }[] = [
   { id: 'productivity', label: 'Productivity' },
   { id: 'health', label: 'Health' },
@@ -39,8 +39,8 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
 }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [icon, setIcon] = useState('⏰');
-  const [color, setColor] = useState('#65D69A');
+  const [icon, setIcon] = useState('clock');
+  const [color, setColor] = useState('#609966');
   const [frequency, setFrequency] = useState<HabitFrequency>('daily');
   const [customDays, setCustomDays] = useState<number[]>([1, 3, 5]);
   const [goal, setGoal] = useState<number>(30);
@@ -75,8 +75,8 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
     } else {
       setName('');
       setDescription('');
-      setIcon('⏰');
-      setColor('#65D69A');
+      setIcon('clock');
+      setColor('#609966');
       setFrequency('daily');
       setCustomDays([1, 3, 5]);
       setGoal(30);
@@ -195,30 +195,35 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
             {/* Icon & Color Selector */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
               <div className="form-group">
-                <label className="form-label">Icon / Emoji</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', maxHeight: '116px', overflowY: 'auto', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-secondary)' }}>
-                  {EMOJI_OPTIONS.map((e) => (
-                    <button
-                      key={e}
-                      type="button"
-                      onClick={() => setIcon(e)}
-                      aria-label={`Select icon ${e}`}
-                      aria-pressed={icon === e}
-                      style={{
-                        fontSize: '1.15rem',
-                        width: '34px',
-                        height: '34px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: '6px',
-                        backgroundColor: icon === e ? 'var(--primary-light)' : 'transparent',
-                        border: icon === e ? '1.5px solid var(--primary)' : '1px solid transparent',
-                      }}
-                    >
-                      {e}
-                    </button>
-                  ))}
+                <label className="form-label">Habit Icon</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: '6px', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-secondary)' }}>
+                  {HABIT_ICON_OPTIONS.map((opt) => {
+                    const IconComp = opt.icon;
+                    const selected = icon === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setIcon(opt.id)}
+                        title={opt.label}
+                        aria-label={`Select icon ${opt.label}`}
+                        aria-pressed={selected}
+                        style={{
+                          width: '100%',
+                          height: '34px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '6px',
+                          color: selected ? color : 'var(--text-secondary)',
+                          backgroundColor: selected ? 'var(--bg-surface)' : 'transparent',
+                          border: selected ? `1.5px solid ${color}` : '1px solid transparent',
+                        }}
+                      >
+                        <IconComp size={16} strokeWidth={1.85} />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -244,7 +249,13 @@ export const AddEditHabitModal: React.FC<AddEditHabitModalProps> = ({
                         boxShadow: 'var(--shadow-sm)',
                       }}
                     >
-                      {color === c && <Check size={14} strokeWidth={2.75} color="#0D1117" />}
+                      {color === c && (
+                        <Check
+                          size={14}
+                          strokeWidth={2.75}
+                          color={c === '#9DC08B' ? '#40513B' : '#EDF1D6'}
+                        />
+                      )}
                     </button>
                   ))}
                 </div>

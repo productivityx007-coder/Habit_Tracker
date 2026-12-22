@@ -112,7 +112,7 @@ export const FriendsPage: React.FC = () => {
   const totalRequestsCount = incomingRequests.length + outgoingRequests.length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '960px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <PageHeader
         title="Friends & Social"
         description="Connect with friends, manage requests, and stay accountable together."
@@ -169,8 +169,10 @@ export const FriendsPage: React.FC = () => {
       {activeTab === 'friends' && (
         <div>
           {loading ? (
-            <div className="card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-              Loading friends...
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }} aria-label="Loading friends">
+              <div className="skeleton-row" />
+              <div className="skeleton-row" />
+              <div className="skeleton-row" />
             </div>
           ) : friends.length === 0 ? (
             <EmptyState
@@ -185,74 +187,84 @@ export const FriendsPage: React.FC = () => {
               }
             />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '14px' }}>
-              {friends.map((friend) => (
-                <div
-                  key={friend.friendshipId}
-                  className="card"
-                  style={{
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '14px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <UserAvatar
-                      photoURL={friend.friendPhotoURL}
-                      displayName={friend.friendDisplayName}
-                      style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '50%',
-                        border: '1px solid var(--border-strong)',
-                        objectFit: 'cover',
-                        flexShrink: 0,
-                      }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ fontWeight: 600, fontSize: '0.95rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                        {friend.friendDisplayName}
-                      </p>
-                      <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                        Friends since{' '}
-                        {new Date(friend.friendSince).toLocaleDateString(undefined, {
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </p>
+            <section className="editorial-section" aria-label="Friends Directory">
+              <div className="editorial-section-head">
+                <h2 className="editorial-section-title">Accountability Circle</h2>
+                <span className="editorial-section-meta tabular-nums">
+                  {friends.length} {friends.length === 1 ? 'connection' : 'connections'}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {friends.map((friend) => (
+                  <div
+                    key={friend.friendshipId}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      padding: '14px 6px',
+                      borderBottom: '1px solid var(--border-divider)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
+                      <UserAvatar
+                        photoURL={friend.friendPhotoURL}
+                        displayName={friend.friendDisplayName}
+                        style={{
+                          width: '44px',
+                          height: '44px',
+                          borderRadius: '50%',
+                          border: '1px solid var(--border-strong)',
+                          objectFit: 'cover',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontWeight: 600, fontSize: '0.96rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                          {friend.friendDisplayName}
+                        </p>
+                        <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          Connected since{' '}
+                          {new Date(friend.friendSince).toLocaleDateString(undefined, {
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenFriendProfile(friend)}
+                        className="btn btn-secondary"
+                        style={{ fontSize: '0.8rem', minHeight: '34px' }}
+                      >
+                        <Eye size={14} />
+                        <span>View Profile</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFriendToRemove(friend);
+                          setIsRemoveModalOpen(true);
+                        }}
+                        className="icon-btn"
+                        style={{ width: '34px', height: '34px', color: 'var(--text-muted)' }}
+                        title="Remove Friend"
+                        aria-label="Remove friend"
+                      >
+                        <UserMinus size={15} />
+                      </button>
                     </div>
                   </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid var(--border-divider)', paddingTop: '12px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenFriendProfile(friend)}
-                      className="btn btn-secondary"
-                      style={{ flex: 1, fontSize: '0.8rem', minHeight: '34px' }}
-                    >
-                      <Eye size={14} />
-                      <span>View Profile</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFriendToRemove(friend);
-                        setIsRemoveModalOpen(true);
-                      }}
-                      className="icon-btn"
-                      style={{ width: '34px', height: '34px', color: 'var(--text-muted)' }}
-                      title="Remove Friend"
-                      aria-label="Remove friend"
-                    >
-                      <UserMinus size={15} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </section>
           )}
         </div>
       )}

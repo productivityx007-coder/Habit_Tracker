@@ -4,6 +4,7 @@ import { useHabits } from '../context/HabitContext';
 import { MONTH_NAMES, formatLocalDate, formatFriendlyDate, getTodayString } from '../utils/dateUtils';
 import { isHabitScheduledOnDate } from '../utils/analyticsUtils';
 import { PageHeader } from '../components/common/PageHeader';
+import { HabitBadge } from '../components/common/HabitBadge';
 
 export const CalendarPage: React.FC = () => {
   const {
@@ -100,7 +101,7 @@ export const CalendarPage: React.FC = () => {
       </div>
 
       {/* Main Grid: Calendar on Left, Selected Day Focus on Right */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px', alignItems: 'start' }}>
+      <div className="calendar-workspace">
         {/* Calendar Grid */}
         <div className="card" style={{ padding: '18px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px', textAlign: 'center', marginBottom: '8px' }}>
@@ -177,7 +178,7 @@ export const CalendarPage: React.FC = () => {
               </span>
             </div>
             {selectedDate === todayStr && (
-              <span className="badge badge-amber">TODAY</span>
+              <span className="badge badge-emerald">Today</span>
             )}
           </div>
 
@@ -197,7 +198,7 @@ export const CalendarPage: React.FC = () => {
                     className={`habit-row-item ${isDone ? 'is-done' : ''}`}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                      <span style={{ fontSize: '1.15rem', flexShrink: 0 }}>{habit.icon}</span>
+                      <HabitBadge icon={habit.icon} color={habit.color} size="sm" />
                       <div style={{ minWidth: 0 }}>
                         <p style={{ fontSize: '0.875rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {habit.name}
@@ -231,20 +232,10 @@ export const CalendarPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleHabitCompletion(habit.id, selectedDate)}
-                        style={{
-                          width: '32px',
-                          height: '32px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: isDone ? 'var(--primary)' : 'var(--bg-surface)',
-                          border: `1.5px solid ${isDone ? 'var(--primary)' : 'var(--border-strong)'}`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                        }}
+                        className={`check-toggle-btn ${isDone ? 'is-checked' : ''}`}
                         aria-label={`Toggle ${habit.name} on ${selectedDate}`}
                       >
-                        {isDone && <Check size={16} strokeWidth={2.75} color="var(--text-inverse)" />}
+                        {isDone && <Check size={16} strokeWidth={2.75} />}
                       </button>
                     )}
                   </div>

@@ -8,6 +8,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/common/Toast';
 import { HabitFlowIcon } from '../components/common/HabitFlowIcon';
+import { HabitBadge } from '../components/common/HabitBadge';
+import { CadenceBackdrop } from '../components/common/CadenceBackdrop';
 
 const GoogleMark: React.FC = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" className="google-svg" aria-hidden="true">
@@ -112,6 +114,8 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="auth-page-root">
+      <CadenceBackdrop seed={40721} />
+
       {/* MOBILE LOGIN LAYOUT (< 768px) */}
       <div className="mobile-login-view">
         <div className="mobile-login-card">
@@ -120,13 +124,12 @@ export const LandingPage: React.FC = () => {
               <HabitFlowIcon size={24} />
             </div>
             <h1 className="mobile-brand-title">HabitFlow</h1>
-            <span className="mobile-brand-badge">PRECISION TRACKER</span>
           </div>
 
           <div className="mobile-login-tagline-wrap">
-            <h2 className="mobile-welcome-heading">Build lasting consistency</h2>
+            <h2 className="mobile-welcome-heading" style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', fontWeight: 500 }}>Build lasting consistency</h2>
             <p className="mobile-login-subtitle">
-              Track daily routines with a structured matrix, streaks, and clear analytics.
+              Track daily routines across a monthly matrix, active streaks, and clear progress analytics.
             </p>
           </div>
 
@@ -175,7 +178,6 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="brand-text-wrap">
               <span className="brand-title">HabitFlow</span>
-              <span className="brand-badge">PRECISION TRACKER</span>
             </div>
           </div>
 
@@ -187,52 +189,47 @@ export const LandingPage: React.FC = () => {
 
         <div className="desktop-split-container">
           <div className="desktop-split-left">
-            <div className="hero-pill">
-              <span className="hero-pill-dot" />
-              <span>Structured Matrix · Consistency Analytics</span>
-            </div>
-
             <h1 className="desktop-hero-title">
               Build daily habits with <span className="highlight-text">quiet precision</span>.
             </h1>
 
             <p className="desktop-hero-desc">
-              A focused workspace for tracking daily routines across a monthly matrix, reviewing streak momentum, and analyzing consistency without clutter.
+              Track daily routines across a structured monthly matrix, review active streak momentum, and inspect consistency trends without clutter.
             </p>
 
             {/* Product Preview Card */}
             <div className="desktop-preview-box">
               <div className="preview-top-bar">
                 <span className="preview-bar-title">Monthly Habit Matrix</span>
-                <span className="preview-badge">Live Workspace</span>
+                <span className="preview-badge">Sample Workspace</span>
               </div>
 
               <div className="preview-content">
                 <div className="preview-metrics-row">
                   <div className="preview-metric">
-                    <span className="preview-metric-label">MONTHLY RATE</span>
+                    <span className="preview-metric-label">Monthly Rate</span>
                     <span className="preview-metric-value">74%</span>
                   </div>
                   <div className="preview-metric">
-                    <span className="preview-metric-label">TOP STREAK</span>
+                    <span className="preview-metric-label">Top Streak</span>
                     <span className="preview-metric-value highlight">23 days</span>
                   </div>
                   <div className="preview-metric">
-                    <span className="preview-metric-label">ACTIVE</span>
+                    <span className="preview-metric-label">Active</span>
                     <span className="preview-metric-value">9 habits</span>
                   </div>
                 </div>
 
                 <div className="preview-habits-list">
                   {[
-                    { icon: '⏰', name: 'Wake up at 6AM', pct: '77%', done: true },
-                    { icon: '💧', name: 'Drink 3L Water', pct: '57%', done: true },
-                    { icon: '🏋️‍♂️', name: 'Workout', pct: '56%', done: true },
-                    { icon: '🧘', name: 'Meditation', pct: '40%', done: false },
+                    { icon: 'clock', color: '#609966', name: 'Wake up at 6AM', pct: '77%', done: true },
+                    { icon: 'droplets', color: '#40513B', name: 'Drink 3L Water', pct: '57%', done: true },
+                    { icon: 'dumbbell', color: '#609966', name: 'Strength Training', pct: '56%', done: true },
+                    { icon: 'brain', color: '#40513B', name: 'Evening Reflection', pct: '40%', done: false },
                   ].map((h, i) => (
                     <div key={i} className="preview-habit-row">
                       <div className="preview-habit-info">
-                        <span style={{ fontSize: '1rem' }}>{h.icon}</span>
+                        <HabitBadge icon={h.icon} color={h.color} size="sm" />
                         <span className="preview-habit-name">{h.name}</span>
                       </div>
                       <div className="preview-habit-right">
@@ -254,7 +251,7 @@ export const LandingPage: React.FC = () => {
                 <div className="brand-icon-wrapper" style={{ margin: '0 auto 14px', width: '44px', height: '44px' }}>
                   <HabitFlowIcon size={22} />
                 </div>
-                <h2 className="auth-card-title">Sign in to HabitFlow</h2>
+                <h2 className="auth-card-title" style={{ fontFamily: 'var(--font-display)', fontSize: '1.55rem', fontWeight: 500 }}>Sign in to HabitFlow</h2>
                 <p className="auth-card-subtitle">
                   Sync your habit matrix and analytics across devices.
                 </p>

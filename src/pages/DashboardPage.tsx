@@ -39,25 +39,27 @@ export const DashboardPage: React.FC = () => {
         }
       />
 
-      {/* 4 Metric Summary Cards */}
+      {/* Botanical Editorial Masthead */}
       <SummaryCards />
 
-      {/* Primary Action: Today's Focus Checklist */}
-      <TodayHabitsList onOpenAddHabit={onOpenAddHabit} />
-
-      {/* Visual Analytics Charts Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px' }}>
+      {/* Row 1: Primary Daily Practice + Monthly Completion */}
+      <div className="dashboard-workspace">
         <div style={{ minWidth: 0 }}>
-          <MonthlyTrendChart />
+          <TodayHabitsList onOpenAddHabit={onOpenAddHabit} />
         </div>
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, height: '100%' }}>
           <MonthlyDonutChart />
         </div>
       </div>
 
-      {/* Top Habits Row */}
-      <div>
-        <TopHabitsCard />
+      {/* Row 2: Daily Progress Trend + Steady Habits Ranking */}
+      <div className="dashboard-workspace">
+        <div style={{ minWidth: 0, height: '100%' }}>
+          <MonthlyTrendChart />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <TopHabitsCard />
+        </div>
       </div>
     </div>
   );

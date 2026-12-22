@@ -18,6 +18,7 @@ import { getLastNDays } from '../utils/dateUtils';
 import { AddEditHabitModal } from '../components/habits/AddEditHabitModal';
 import { DeleteConfirmModal } from '../components/habits/DeleteConfirmModal';
 import { EmptyState } from '../components/common/EmptyState';
+import { HabitBadge } from '../components/common/HabitBadge';
 
 export const HabitDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -121,22 +122,7 @@ export const HabitDetailPage: React.FC = () => {
       {/* Main Habit Header Card */}
       <div className="card" style={{ padding: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '18px', flexWrap: 'wrap' }}>
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--bg-secondary)',
-              border: '1px solid var(--border-subtle)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.75rem',
-              flexShrink: 0,
-            }}
-          >
-            {habit.icon}
-          </div>
+          <HabitBadge icon={habit.icon} color={habit.color} size="lg" />
 
           <div style={{ flex: 1, minWidth: '220px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -175,62 +161,35 @@ export const HabitDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-        <div className="stat-card">
-          <div className="stat-card-top">
-            <span className="stat-label">Current Streak</span>
-            <div className="stat-icon-wrapper" style={{ color: 'var(--accent-amber)' }}>
-              <Flame size={16} />
-            </div>
-          </div>
-          <div className="stat-content">
-            <div className="stat-value-row">
-              <span className="stat-value">{stats.currentStreak}</span>
-              <span className="stat-subtext">days</span>
-            </div>
-            <span className="stat-subtext">Active run</span>
-          </div>
+      {/* Stats Summary Strip */}
+      <section className="editorial-stat-band" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} aria-label="Habit metrics">
+        <div className="editorial-stat-item">
+          <span className="editorial-ledger-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Flame size={14} color="var(--primary)" />
+            <span>Current Streak</span>
+          </span>
+          <span className="editorial-ledger-figure">{stats.currentStreak}d</span>
+          <span className="editorial-ledger-sub">Active daily run</span>
         </div>
 
-        <div className="stat-card">
-          <div className="stat-card-top">
-            <span className="stat-label">Best Streak</span>
-            <div className="stat-icon-wrapper" style={{ color: 'var(--primary-mint)' }}>
-              <Trophy size={16} />
-            </div>
-          </div>
-          <div className="stat-content">
-            <div className="stat-value-row">
-              <span className="stat-value">{stats.bestStreak}</span>
-              <span className="stat-subtext">days</span>
-            </div>
-            <span className="stat-subtext">All-time record</span>
-          </div>
+        <div className="editorial-stat-item">
+          <span className="editorial-ledger-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Trophy size={14} color="var(--primary)" />
+            <span>Best Streak</span>
+          </span>
+          <span className="editorial-ledger-figure">{stats.bestStreak}d</span>
+          <span className="editorial-ledger-sub">All-time record</span>
         </div>
 
-        <div className="stat-card">
-          <div className="stat-card-top">
-            <span className="stat-label">Monthly Rate</span>
-            <div className="stat-icon-wrapper" style={{ color: 'var(--primary)' }}>
-              <CheckCircle2 size={16} />
-            </div>
-          </div>
-          <div className="stat-content">
-            <span className="stat-value">{stats.percentage}%</span>
-            <span className="stat-subtext tabular-nums">{stats.completedCount} of {stats.goalCount} days</span>
-          </div>
-          <div className="progress-track" style={{ marginTop: '2px' }}>
-            <div
-              className="progress-fill"
-              style={{
-                width: `${Math.min(100, stats.percentage)}%`,
-                backgroundColor: 'var(--primary)',
-              }}
-            />
-          </div>
+        <div className="editorial-stat-item">
+          <span className="editorial-ledger-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircle2 size={14} color="var(--primary)" />
+            <span>Monthly Rate</span>
+          </span>
+          <span className="editorial-ledger-figure">{stats.percentage}%</span>
+          <span className="editorial-ledger-sub tabular-nums">{stats.completedCount} of {stats.goalCount} days</span>
         </div>
-      </div>
+      </section>
 
       {/* 30-Day Check-in Log */}
       <div className="card">
@@ -251,8 +210,8 @@ export const HabitDetailPage: React.FC = () => {
                   style={{
                     padding: '9px 11px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: isDone ? 'rgba(101, 214, 154, 0.08)' : 'var(--bg-secondary)',
-                    border: `1px solid ${isDone ? 'rgba(101, 214, 154, 0.28)' : 'var(--border-subtle)'}`,
+                    backgroundColor: isDone ? 'var(--sage-tint)' : 'var(--bg-surface)',
+                    border: `1px solid ${isDone ? 'var(--sage-border)' : 'var(--border-subtle)'}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',

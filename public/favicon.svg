@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111820" stroke="#28333D" stroke-width="2" />
-  <rect x="15" y="17" width="34" height="32" rx="7" fill="#171F27" stroke="#28333D" stroke-width="2" />
-  <line x1="16" y1="26.5" x2="48" y2="26.5" stroke="#28333D" stroke-width="2" />
-  <rect x="22.5" y="12" width="4" height="8" rx="2" fill="#9AA8B5" />
-  <rect x="37.5" y="12" width="4" height="8" rx="2" fill="#9AA8B5" />
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#EDF1D6" stroke="#9DC08B" stroke-width="2" />
+  <rect x="15" y="17" width="34" height="32" rx="6" fill="#EDF1D6" stroke="#40513B" stroke-width="2.2" />
+  <line x1="16" y1="26.5" x2="48" y2="26.5" stroke="#9DC08B" stroke-width="2" />
+  <rect x="22.5" y="12" width="4" height="8" rx="2" fill="#40513B" />
+  <rect x="37.5" y="12" width="4" height="8" rx="2" fill="#40513B" />
   <polyline
     points="23.5,37.5 29.5,43.5 41.5,31"
-    stroke="#65D69A"
+    stroke="#609966"
     stroke-width="4.25"
     stroke-linecap="round"
     stroke-linejoin="round"

@@ -39,7 +39,7 @@ export const SettingsPage: React.FC = () => {
   const toast = useToast();
 
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => {
-    return (localStorage.getItem('habitflow_theme') as any) || 'dark';
+    return (localStorage.getItem('habitflow_theme') as any) || 'light';
   });
 
   const [displayNameInput, setDisplayNameInput] = useState<string>('');
@@ -69,7 +69,7 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     const handleThemeSync = () => {
-      setTheme((localStorage.getItem('habitflow_theme') as any) || 'dark');
+      setTheme((localStorage.getItem('habitflow_theme') as any) || 'light');
     };
     window.addEventListener('habitflow-theme-change', handleThemeSync);
     return () => window.removeEventListener('habitflow-theme-change', handleThemeSync);
@@ -201,7 +201,7 @@ export const SettingsPage: React.FC = () => {
   const hasGooglePhoto = Boolean(!hasCustomPhoto && user?.googlePhotoURL);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '860px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1040px' }}>
       <PageHeader
         title="Settings"
         description="Manage your profile, privacy controls, appearance, and backups."
@@ -681,46 +681,68 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Theme Appearance Card */}
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">Appearance</h2>
-            <span className="card-subtitle">Select interface color theme</span>
-          </div>
+      <div className="editorial-settings-group">
+        <div className="editorial-settings-aside">
+          <h2 className="editorial-settings-heading">Appearance</h2>
+          <p className="editorial-settings-desc">Switch between Pale Cream botanical daylight and Deep Forest dark mode.</p>
         </div>
-        <div className="card-body">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-            {[
-              { id: 'dark' as const, label: 'Dark', icon: Moon },
-              { id: 'light' as const, label: 'Light', icon: Sun },
-              { id: 'system' as const, label: 'System', icon: Laptop },
-            ].map((t) => {
-              const Icon = t.icon;
-              const active = theme === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleThemeChange(t.id)}
-                  style={{
-                    padding: '14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
-                    backgroundColor: active ? 'var(--primary-light)' : 'var(--bg-secondary)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '7px',
-                    transition: 'border-color 0.15s ease, background-color 0.15s ease',
-                  }}
-                >
-                  <Icon size={18} color={active ? 'var(--primary)' : 'var(--text-muted)'} />
-                  <span style={{ fontSize: '0.84rem', fontWeight: 600, color: active ? 'var(--primary)' : 'var(--text-secondary)' }}>
-                    {t.label}
-                  </span>
-                </button>
-              );
-            })}
+        <div className="card">
+          <div className="card-body">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+              {[
+                { id: 'light' as const, label: 'Botanical Light', icon: Sun, bg: '#EDF1D6', surface: '#9DC08B', accent: '#609966' },
+                { id: 'dark' as const, label: 'Forest Dark', icon: Moon, bg: '#1B2319', surface: '#2F3D2B', accent: '#9DC08B' },
+                { id: 'system' as const, label: 'System', icon: Laptop, bg: 'linear-gradient(135deg, #EDF1D6 50%, #1B2319 50%)', surface: 'var(--bg-surface)', accent: 'var(--primary)' },
+              ].map((t) => {
+                const Icon = t.icon;
+                const active = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => handleThemeChange(t.id)}
+                    aria-pressed={active}
+                    style={{
+                      padding: '12px',
+                      borderRadius: 'var(--radius-md)',
+                      border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-subtle)',
+                      backgroundColor: active ? 'var(--primary-light)' : 'var(--bg-surface)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      gap: '10px',
+                      transition: 'border-color var(--dur-fast) ease, background-color var(--dur-fast) ease',
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: '44px',
+                        borderRadius: '6px',
+                        background: t.bg,
+                        border: '1px solid var(--border-subtle)',
+                        padding: '6px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                      aria-hidden="true"
+                    >
+                      <div style={{ width: '10px', height: '100%', borderRadius: '3px', backgroundColor: t.surface, opacity: 0.9 }} />
+                      <div style={{ flex: 1, height: '100%', borderRadius: '3px', backgroundColor: t.surface, padding: '5px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ width: '60%', height: '4px', borderRadius: '2px', backgroundColor: t.accent }} />
+                        <span style={{ width: '85%', height: '3px', borderRadius: '2px', backgroundColor: 'var(--border-strong)' }} />
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                      <Icon size={15} color={active ? 'var(--primary)' : 'var(--text-muted)'} />
+                      <span style={{ fontSize: '0.84rem', fontWeight: 600, color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                        {t.label}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -746,7 +768,7 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Danger Zone */}
-      <div className="card" style={{ borderColor: 'rgba(239, 107, 115, 0.28)' }}>
+      <div className="card" style={{ borderColor: 'rgba(166, 68, 62, 0.3)' }}>
         <div className="card-header">
           <div>
             <h2 className="card-title" style={{ color: 'var(--error-text)' }}>Danger Zone</h2>
